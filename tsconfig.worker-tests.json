@@ -1,0 +1,9 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker-tests.tsbuildinfo",
+		"lib": ["ES2023", "WebWorker"],
+		"types": ["node"]
+	},
+	"include": ["server/**/*.test.ts", "server/test"]
+}

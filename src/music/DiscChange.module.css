@@ -1,0 +1,165 @@
+.card {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
+	border: 1px solid var(--colour-amber-glow-faint);
+	border-radius: var(--radius-lg);
+	background: var(--colour-surface);
+	animation:
+		pop-in var(--duration-fast) var(--ease-out),
+		fade-away var(--duration-fast) ease-in calc(var(--disc-change-duration) - var(--duration-fast) * 2) forwards;
+}
+
+.player {
+	width: calc(var(--space-12) * 2 + var(--space-4));
+	height: auto;
+	overflow: visible;
+}
+
+.plinth {
+	fill: var(--colour-night-900);
+	stroke: color-mix(in srgb, var(--colour-bark-100) 18%, transparent);
+}
+
+.platter {
+	fill: var(--colour-night-950);
+	stroke: color-mix(in srgb, var(--colour-bark-100) 20%, transparent);
+}
+
+.vinyl {
+	fill: var(--colour-night-800);
+	stroke: color-mix(in srgb, var(--colour-bark-100) 45%, transparent);
+	stroke-width: 0.8;
+}
+
+.groove {
+	fill: none;
+	stroke: color-mix(in srgb, var(--colour-bark-100) 22%, transparent);
+	stroke-width: 0.6;
+}
+
+.label {
+	fill: var(--colour-ember-600);
+}
+
+.mark {
+	fill: var(--colour-bark-100);
+}
+
+.spindle {
+	fill: var(--colour-bark-300);
+}
+
+.pivot {
+	fill: var(--colour-bark-500);
+}
+
+.arm {
+	fill: none;
+	stroke: var(--colour-amber-300);
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.outgoing,
+.incoming,
+.spinning {
+	transform-box: view-box;
+	transform-origin: 42px 40px;
+}
+
+.outgoing {
+	animation: slide-out calc(var(--duration-slow) * 0.6) ease-in forwards;
+}
+
+.incoming {
+	animation: slide-in calc(var(--duration-slow) * 0.6) var(--ease-out) calc(var(--duration-slow) * 0.45) both;
+}
+
+.spinning {
+	animation: spin calc(var(--duration-slow) * 1.2) linear calc(var(--duration-slow) * 1.05) infinite;
+}
+
+.text {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+}
+
+.caption {
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+	text-transform: uppercase;
+	color: var(--colour-text-muted);
+}
+
+.title {
+	font-size: var(--text-md);
+	font-weight: 600;
+	color: var(--colour-amber-300);
+}
+
+@keyframes pop-in {
+	from {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}
+
+@keyframes fade-away {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes slide-out {
+	to {
+		opacity: 0;
+		transform: translate(48px, -26px) rotate(90deg) scale(0.7);
+	}
+}
+
+@keyframes slide-in {
+	from {
+		opacity: 0;
+		transform: translate(-40px, -22px) rotate(-90deg);
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* The root's attribute carries the visitor's motion choice; the media query covers a page whose scripts have not run. */
+:root[data-reduced-motion="true"] .card,
+:root[data-reduced-motion="true"] .incoming,
+:root[data-reduced-motion="true"] .spinning {
+	animation: none;
+}
+
+:root[data-reduced-motion="true"] .outgoing {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-reduced-motion]) .card,
+	:root:not([data-reduced-motion]) .incoming,
+	:root:not([data-reduced-motion]) .spinning {
+		animation: none;
+	}
+
+	:root:not([data-reduced-motion]) .outgoing {
+		display: none;
+	}
+}
+
+/* The record player is a picture, so it keeps its own colours in forced-colours mode. */
+@media (forced-colors: active) {
+	.player {
+		forced-color-adjust: none;
+	}
+}

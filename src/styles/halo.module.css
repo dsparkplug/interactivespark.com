@@ -1,0 +1,15 @@
+/* A soft dark pool behind overlay text, so it stays readable with the spark's glow behind it and vanishes against the dark forest. The composing class must be positioned. */
+.halo {
+	isolation: isolate;
+}
+
+.halo::before {
+	content: "";
+	position: absolute;
+	inset: -0.5em -0.75em;
+	z-index: -1;
+	border-radius: var(--radius-pill);
+	background: var(--colour-halo);
+	filter: blur(0.5em);
+	pointer-events: none;
+}

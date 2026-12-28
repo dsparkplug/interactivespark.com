@@ -1,0 +1,66 @@
+/* The root is not positioned, so the panel is placed against the corner the overlay puts the buttons in. */
+.corner {
+	pointer-events: auto;
+}
+
+/* The padding makes the target 24 pixels high. */
+.toggle {
+	composes: halo from "../../styles/halo.module.css";
+
+	position: relative;
+	padding: var(--space-1) 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+	text-transform: lowercase;
+	color: var(--colour-text-muted);
+	cursor: pointer;
+}
+
+.toggle:hover,
+.toggle:focus-visible,
+.toggle[aria-expanded="true"] {
+	color: var(--colour-text);
+}
+
+/* Placed against the corner that holds the buttons rather than its own button, so every panel opens in one place. */
+.panel {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + var(--space-3));
+	display: grid;
+	gap: var(--space-3);
+	width: min(calc(var(--space-12) * 7), calc(100vw - var(--space-8)));
+	max-height: calc(100dvh - var(--space-12) * 2 - var(--safe-top) - var(--safe-bottom));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: var(--colour-text-muted) transparent;
+	scrollbar-width: thin;
+	padding: var(--space-4);
+	border: 1px solid var(--colour-hairline);
+	border-radius: var(--radius-md);
+	background: var(--colour-surface);
+	backdrop-filter: blur(6px);
+	font-size: var(--text-sm);
+	color: var(--colour-text);
+	animation: panel-in var(--duration-fast) var(--ease-out);
+}
+
+.panel[hidden] {
+	display: none;
+}
+
+/* The panel takes focus so it can be scrolled from the keyboard, so it needs its own outline. */
+.panel:focus-visible {
+	outline: 2px solid var(--colour-focus);
+	outline-offset: 2px;
+}
+
+@keyframes panel-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-1));
+	}
+}

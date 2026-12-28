@@ -1,0 +1,16 @@
+{
+	"defaultVolume": 0.6,
+	"fadeIn": 2.5,
+	"fadeOut": 1.2,
+	"volumeRamp": 0.15,
+	"discChangeDuration": 3.6,
+	"spotifyEmbedHeight": 80,
+	"bandcampEmbedHeight": 42,
+	"spotifyLoadTimeout": 15,
+	"spotifyStartTimeout": 12,
+	"keyboardSettle": 0.5,
+	"bandcampFocusPause": 1,
+	"bandcampTabWindow": 0.5,
+	"playerCollapseDelay": 8,
+	"touchTooltipLinger": 3
+}

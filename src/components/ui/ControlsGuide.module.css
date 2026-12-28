@@ -1,0 +1,70 @@
+.intro,
+.note {
+	margin: 0;
+	line-height: 1.5;
+	color: var(--colour-text-muted);
+}
+
+.note {
+	font-size: var(--text-xs);
+}
+
+.methods {
+	display: flex;
+	gap: var(--space-1);
+}
+
+.method {
+	flex: 1;
+	padding: var(--space-1) var(--space-2);
+	border: 1px solid var(--colour-text-faint);
+	border-radius: var(--radius-pill);
+	background: none;
+	font: inherit;
+	font-size: var(--text-xs);
+	color: var(--colour-text-muted);
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		border-color var(--duration-fast) var(--ease-out);
+}
+
+.method:hover {
+	color: var(--colour-text);
+}
+
+.method[aria-pressed="true"] {
+	color: var(--colour-amber-300);
+	border-color: var(--colour-amber-500);
+}
+
+.list {
+	display: grid;
+	gap: var(--space-2);
+	margin: 0;
+}
+
+.row {
+	display: grid;
+	grid-template-columns: 7.5em 1fr;
+	gap: var(--space-3);
+}
+
+.row dt {
+	color: var(--colour-amber-300);
+}
+
+.row dd {
+	margin: 0;
+	line-height: 1.4;
+}
+
+/* Forced-colours mode replaces the amber that marks the chosen method, so the system's highlight marks it instead. */
+@media (forced-colors: active) {
+	.method[aria-pressed="true"] {
+		forced-color-adjust: none;
+		border-color: Highlight;
+		background: Highlight;
+		color: HighlightText;
+	}
+}

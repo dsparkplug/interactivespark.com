@@ -1,0 +1,10 @@
+name = "interactivespark"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-09-01"
+
+# The analytics database. The id comes from `bunx wrangler d1 create interactivespark-stats`.
+[[d1_databases]]
+binding = "DB"
+database_name = "interactivespark-stats"
+database_id = "596fa94b-2697-4cef-86e1-f4eb64b0e01b"
+migrations_dir = "migrations"

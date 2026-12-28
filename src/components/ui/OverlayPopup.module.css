@@ -1,0 +1,9 @@
+.region {
+	position: absolute;
+	bottom: calc(100% + var(--space-4));
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: calc(100vw - var(--space-8));
+	pointer-events: none;
+}

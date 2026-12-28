@@ -1,0 +1,53 @@
+.toggle {
+	position: relative;
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: var(--space-8);
+	height: var(--space-8);
+	padding: 0;
+	border: 1px solid var(--colour-text-faint);
+	border-radius: 50%;
+	background: none;
+	color: var(--colour-text-muted);
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		border-color var(--duration-fast) var(--ease-out);
+}
+
+.toggle:hover {
+	color: var(--colour-text);
+	border-color: var(--colour-text-muted);
+}
+
+.toggle::before {
+	content: attr(data-label);
+	position: absolute;
+	top: calc(100% + var(--space-2));
+	right: 0;
+	z-index: 1;
+	padding: var(--space-1) var(--space-2);
+	border: 1px solid var(--colour-hairline);
+	border-radius: var(--radius-sm);
+	background: var(--colour-surface);
+	font-size: var(--text-xs);
+	line-height: 1.5;
+	color: var(--colour-text-muted);
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+/* Hover is gated so a tap on a touch screen does not leave the tooltip stuck open. */
+@media (hover: hover) {
+	.toggle:hover::before {
+		opacity: 1;
+	}
+}
+
+.toggle:focus-visible::before,
+.toggle[data-touch-tooltip="true"]::before {
+	opacity: 1;
+}

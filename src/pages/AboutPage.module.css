@@ -1,0 +1,61 @@
+.details {
+	margin: var(--space-2) 0 var(--space-4);
+}
+
+.summary {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-4);
+	border: 1px solid var(--colour-amber-glow);
+	border-radius: var(--radius-pill);
+	font-size: var(--text-sm);
+	letter-spacing: 0.04em;
+	color: var(--colour-amber-300);
+	list-style: none;
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		border-color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out);
+}
+
+.summary::-webkit-details-marker {
+	display: none;
+}
+
+/* A chevron drawn from two borders, pointing down when closed and up when open. */
+.summary::after {
+	content: "";
+	width: 0.45em;
+	height: 0.45em;
+	margin-top: -0.2em;
+	border-right: 1.5px solid currentcolor;
+	border-bottom: 1.5px solid currentcolor;
+	transform: rotate(45deg);
+	transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.details[open] > .summary::after {
+	margin-top: 0.2em;
+	transform: rotate(-135deg);
+}
+
+.summary:hover {
+	border-color: var(--colour-amber-500);
+	background-color: color-mix(in srgb, var(--colour-amber-500) 8%, transparent);
+	color: var(--colour-amber-500);
+}
+
+.choices {
+	margin: var(--space-4) 0 0;
+}
+
+.name {
+	color: var(--colour-text);
+}
+
+.reason {
+	margin: 0;
+	color: var(--colour-text-muted);
+}

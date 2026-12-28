@@ -1,0 +1,14 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
+		"lib": ["ES2023", "DOM"],
+		"types": ["node"],
+		"allowJs": true,
+		"checkJs": true,
+		"strict": false,
+		"strictNullChecks": true,
+		"noUncheckedIndexedAccess": false
+	},
+	"include": ["scripts/**/*.mjs", "e2e/global.d.ts"]
+}

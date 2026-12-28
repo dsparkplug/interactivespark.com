@@ -1,0 +1,103 @@
+.overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding:
+		calc(var(--space-6) + var(--safe-top))
+		calc(var(--space-6) + var(--safe-right))
+		calc(var(--space-6) + var(--safe-bottom))
+		calc(var(--space-6) + var(--safe-left));
+	pointer-events: none;
+}
+
+.top {
+	display: flex;
+	align-items: center;
+}
+
+/* The Ride button stacks above the hint and the tally, so the pop-ups, which sit above the footer, rise above it. */
+.bottom {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+/* The controls and comfort buttons, stacked like the site links opposite. Each button's padding makes its target 24
+pixels high, and the negative margin keeps the last one's text where a single button's was. Their panels open above the
+stack. Like the links, the corner sits above the loading screen, so a visitor can choose their comfort settings, or
+leave, before the forest has loaded. */
+.corner {
+	position: absolute;
+	left: 0;
+	bottom: calc(var(--space-1) * -1);
+	z-index: var(--layer-panel);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-2);
+}
+
+/* The hint and the tally share one slot, and the margins keep the tally clear of the controls guide and the links. */
+.centre {
+	--side-reserve: 8rem;
+
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: end;
+	justify-items: center;
+	width: calc(100% - var(--side-reserve) * 2);
+}
+
+.centre > * {
+	grid-area: 1 / 1;
+}
+
+/* Stacked, so the links take no more of the bottom edge than one. Each link's padding makes its target 24 pixels high,
+and the negative margin keeps the last link's text on the same line as the controls button's. They sit above the
+loading screen, as the corner buttons do. */
+.links {
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--space-1) * -1);
+	z-index: var(--layer-panel);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--space-2);
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+}
+
+.link {
+	composes: halo from "../styles/halo.module.css";
+
+	position: relative;
+	padding: var(--space-1) 0;
+	color: var(--colour-text-muted);
+	text-decoration: none;
+	text-transform: lowercase;
+	pointer-events: auto;
+}
+
+.link:hover,
+.link:focus-visible {
+	color: var(--colour-text);
+}
+
+@media (max-width: 480px) {
+	.overlay {
+		padding:
+			calc(var(--space-4) + var(--safe-top))
+			calc(var(--space-4) + var(--safe-right))
+			calc(var(--space-4) + var(--safe-bottom))
+			calc(var(--space-4) + var(--safe-left));
+	}
+
+	.centre {
+		--side-reserve: 4.5rem;
+	}
+}

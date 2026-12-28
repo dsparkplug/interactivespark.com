@@ -1,0 +1,189 @@
+{
+	"quality": {
+		"low": {
+			"quality": {
+				"pixelRatioMax": 1,
+				"renderScale": 0.7,
+				"textureSize": 512
+			},
+			"particles": {
+				"count": 900
+			},
+			"terrain": {
+				"gridResolution": 72
+			},
+			"trail": {
+				"maxPoints": 64
+			},
+			"postprocessing": {
+				"bloomEnabled": false
+			},
+			"grass": {
+				"perChunk": 70
+			},
+			"mushrooms": {
+				"perGroupMin": 1,
+				"perGroupMax": 6
+			},
+			"trees": {
+				"canopyClusters": 5
+			},
+			"backdrop": {
+				"starCount": 700
+			},
+			"plants": {
+				"bracken": {
+					"shown": 0.43,
+					"frondsShown": 4
+				},
+				"kangarooGrass": {
+					"shown": 0.39
+				},
+				"lomandra": {
+					"shown": 0.5
+				},
+				"everlasting": {
+					"shown": 0.38
+				},
+				"flaxLily": {
+					"shown": 0.4
+				},
+				"teaTree": {
+					"shown": 0.33
+				},
+				"silverWattle": {
+					"shown": 0.5
+				},
+				"coralPea": {
+					"shown": 0.5
+				},
+				"sheOak": {
+					"shown": 0.5
+				}
+			},
+			"discoveries": {
+				"moths": {
+					"count": 150
+				},
+				"airman": {
+					"emberRate": 15
+				}
+			}
+		},
+		"medium": {
+			"quality": {
+				"pixelRatioMax": 1.5,
+				"renderScale": 0.8
+			},
+			"particles": {
+				"count": 1800
+			},
+			"terrain": {
+				"gridResolution": 96
+			},
+			"grass": {
+				"perChunk": 120
+			},
+			"plants": {
+				"bracken": {
+					"shown": 0.71
+				},
+				"kangarooGrass": {
+					"shown": 0.67
+				},
+				"lomandra": {
+					"shown": 0.75
+				},
+				"everlasting": {
+					"shown": 0.63
+				},
+				"flaxLily": {
+					"shown": 0.8
+				},
+				"teaTree": {
+					"shown": 0.67
+				},
+				"coralPea": {
+					"shown": 0.5
+				},
+				"sheOak": {
+					"shown": 0.8
+				}
+			},
+			"discoveries": {
+				"moths": {
+					"count": 300
+				},
+				"airman": {
+					"emberRate": 25
+				}
+			}
+		},
+		"high": {}
+	},
+	"reducedMotion": {
+		"accessibility": {
+			"motionScale": 0.35
+		},
+		"discoveries": {
+			"shadow": {
+				"shuffleSteps": 1
+			},
+			"moths": {
+				"count": 150,
+				"circleRadius": 0.8,
+				"circleSpeed": 0.7,
+				"flapRate": 6,
+				"leaveSpeed": 2,
+				"cameraClearance": 1.4
+			},
+			"airman": {
+				"runSpeed": 1.5,
+				"emberRate": 12,
+				"emberFall": 0.1
+			},
+			"yowie": {
+				"lunge": false,
+				"darkTime": 0.6,
+				"shake": 0,
+				"sway": 0
+			}
+		},
+		"travel": {
+			"swayAmplitude": 0,
+			"parallax": 0.1,
+			"maxSpeed": 3.5,
+			"approachTurnRate": 0.5
+		},
+		"particles": {
+			"flowSpeed": 0.05,
+			"drift": 0.03,
+			"velocityCoupling": 0.15
+		},
+		"trail": {
+			"lifetime": 0.9,
+			"maxPoints": 60
+		},
+		"spark": {
+			"wanderAmplitude": 0.015,
+			"trackSparkle": 0
+		},
+		"pulse": {
+			"speed": 5,
+			"pushStrength": 2
+		},
+		"ambient": {
+			"flyerIntervalMin": 60,
+			"flyerIntervalMax": 150,
+			"flyerCountMax": 3
+		},
+		"singletrack": {
+			"cameraRoll": 0,
+			"jumpChance": 0
+		},
+		"light": {
+			"turnRate": 1,
+			"flicker": 0
+		}
+	}
+}

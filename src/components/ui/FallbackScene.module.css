@@ -1,0 +1,31 @@
+.fallback {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: var(--space-6);
+	background:
+		radial-gradient(ellipse at 50% 70%, var(--colour-ember-glow), transparent 45%),
+		linear-gradient(to bottom, var(--colour-night-800), var(--colour-night-950) 70%);
+}
+
+.glow {
+	position: absolute;
+	left: 50%;
+	top: 62%;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--colour-amber-300);
+	box-shadow: 0 0 24px 8px color-mix(in srgb, var(--colour-amber-500) 55%, transparent), 0 0 90px 40px var(--colour-ember-glow);
+	transform: translate(-50%, -50%);
+}
+
+.message {
+	max-width: 32rem;
+	margin: 0;
+	margin-top: 40vh;
+	text-align: center;
+	font-size: var(--text-sm);
+	color: var(--colour-text-muted);
+}

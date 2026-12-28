@@ -1,0 +1,74 @@
+{
+	"columns": 4,
+	"rows": 3,
+	"cellSize": 512,
+	"margin": 16,
+	"bounds": {
+		"bracken": {
+			"left": 0.0208,
+			"top": 0.0125,
+			"right": 0.9813,
+			"bottom": 1
+		},
+		"silverWattle": {
+			"left": 0.0333,
+			"top": 0.0208,
+			"right": 0.9771,
+			"bottom": 0.9833
+		},
+		"silverWattleLeaves": {
+			"left": 0.0979,
+			"top": 0.0208,
+			"right": 0.9021,
+			"bottom": 0.9854
+		},
+		"lomandra": {
+			"left": 0.0188,
+			"top": 0.0188,
+			"right": 0.9813,
+			"bottom": 0.9708
+		},
+		"sheOak": {
+			"left": 0.2375,
+			"top": 0.0208,
+			"right": 0.7833,
+			"bottom": 1
+		},
+		"teaTree": {
+			"left": 0.0521,
+			"top": 0.0125,
+			"right": 0.9396,
+			"bottom": 0.9958
+		},
+		"teaTreeLeaves": {
+			"left": 0.0583,
+			"top": 0.0083,
+			"right": 0.9479,
+			"bottom": 0.9917
+		},
+		"kangarooGrass": {
+			"left": 0.0229,
+			"top": 0.0188,
+			"right": 0.9813,
+			"bottom": 0.9833
+		},
+		"everlasting": {
+			"left": 0.0917,
+			"top": 0.0188,
+			"right": 0.9167,
+			"bottom": 0.9813
+		},
+		"coralPea": {
+			"left": 0.1208,
+			"top": 0.0104,
+			"right": 0.9042,
+			"bottom": 0.9917
+		},
+		"flaxLily": {
+			"left": 0.0083,
+			"top": 0.0125,
+			"right": 0.9875,
+			"bottom": 0.9875
+		}
+	}
+}

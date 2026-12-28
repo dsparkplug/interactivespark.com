@@ -1,0 +1,55 @@
+/* Not positioned, so the panel is placed against the tally, as the more button's is. */
+.recent {
+	display: contents;
+}
+
+.intro {
+	margin: 0 0 var(--space-3);
+	font-size: var(--text-xs);
+	line-height: 1.5;
+	color: var(--colour-text-muted);
+}
+
+.list {
+	display: grid;
+	gap: var(--space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.entry {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-3);
+}
+
+.icon {
+	flex: none;
+	color: var(--colour-bark-300);
+}
+
+.text {
+	display: grid;
+	gap: var(--space-1);
+	min-width: 0;
+}
+
+.name {
+	margin: 0;
+	font-size: var(--text-sm);
+	color: var(--colour-amber-300);
+}
+
+.note {
+	margin: 0;
+	font-size: var(--text-xs);
+	line-height: 1.5;
+	color: var(--colour-text-muted);
+}
+
+.more {
+	justify-self: start;
+	font-size: var(--text-xs);
+	color: var(--colour-amber-300);
+}

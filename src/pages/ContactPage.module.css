@@ -1,0 +1,116 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	margin-top: var(--space-6);
+}
+
+.label {
+	margin-bottom: var(--space-2);
+	font-size: var(--text-sm);
+	color: var(--colour-text);
+}
+
+.field {
+	box-sizing: border-box;
+	width: 100%;
+	margin-bottom: var(--space-2);
+	padding: var(--space-3);
+	/* Muted text keeps the edge above 3 to 1 in both themes, so the field can be found. */
+	border: 1px solid var(--colour-text-muted);
+	border-radius: var(--radius-sm);
+	background: var(--colour-surface-faint);
+	font: inherit;
+	font-size: var(--text-sm);
+	color: var(--colour-text);
+	transition:
+		border-color var(--duration-fast) var(--ease-out),
+		box-shadow var(--duration-fast) var(--ease-out);
+}
+
+textarea.field {
+	resize: vertical;
+}
+
+.field:hover {
+	border-color: var(--colour-text);
+}
+
+/* Forced-colours mode drops box shadows, so the transparent outline becomes the focus ring there. */
+.field:focus-visible {
+	border-color: transparent;
+	outline: 2px solid transparent;
+	box-shadow: 0 0 0 3px var(--colour-focus);
+}
+
+.field[aria-invalid="true"] {
+	border-color: var(--colour-ember-600);
+	border-width: 2px;
+	padding: calc(var(--space-3) - 1px);
+}
+
+.hint,
+.error {
+	margin: 0 0 var(--space-6);
+	font-size: var(--text-xs);
+	color: var(--colour-text-muted);
+}
+
+.error {
+	color: var(--colour-amber-300);
+}
+
+.honeypot {
+	position: absolute;
+	left: -10000px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.check {
+	min-height: 65px;
+	margin-bottom: var(--space-4);
+}
+
+.notice {
+	margin: 0 0 var(--space-4);
+	font-size: var(--text-sm);
+	color: var(--colour-amber-300);
+}
+
+.button {
+	padding: var(--space-2) var(--space-6);
+	border: 1px solid var(--colour-amber-500);
+	border-radius: var(--radius-sm);
+	background: none;
+	font: inherit;
+	font-size: var(--text-sm);
+	letter-spacing: var(--tracking-wide);
+	color: var(--colour-amber-300);
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out);
+}
+
+.button:hover:not(:disabled) {
+	background: var(--colour-ember-glow);
+	color: var(--colour-text);
+}
+
+.button:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.sent {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.thanks {
+	margin: var(--space-6) 0 var(--space-4);
+	color: var(--colour-text);
+}

@@ -1,0 +1,106 @@
+.card {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+	max-width: calc(var(--space-12) * 9);
+	padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
+	border: 1px solid var(--colour-amber-glow-faint);
+	border-radius: var(--radius-lg);
+	background: var(--colour-surface);
+	animation:
+		pop-in var(--duration-fast) var(--ease-out),
+		fade-away var(--duration-fast) ease-in calc(var(--discovery-card-duration) - var(--duration-fast) * 2) forwards;
+}
+
+.held {
+	animation: pop-in var(--duration-fast) var(--ease-out);
+}
+
+.story {
+	position: relative;
+	align-items: flex-start;
+	max-width: calc(var(--space-12) * 11);
+	padding-right: var(--space-8);
+	pointer-events: auto;
+}
+
+.storyText {
+	display: grid;
+	gap: var(--space-2);
+}
+
+.more {
+	justify-self: start;
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+	color: var(--colour-amber-300);
+}
+
+.close {
+	position: absolute;
+	top: var(--space-1);
+	right: var(--space-1);
+	display: grid;
+	place-items: center;
+	width: var(--space-6);
+	height: var(--space-6);
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	font-size: var(--text-sm);
+	color: var(--colour-text-muted);
+	cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible {
+	color: var(--colour-text);
+}
+
+.icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: calc(var(--space-12) + var(--space-6));
+	height: calc(var(--space-12) + var(--space-6));
+	border: 1px solid var(--colour-amber-glow-faint);
+	border-radius: 50%;
+	color: var(--colour-bark-300);
+}
+
+.text {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+}
+
+.found {
+	font-size: var(--text-sm);
+	color: var(--colour-text);
+}
+
+.found strong {
+	font-weight: 600;
+	color: var(--colour-amber-300);
+}
+
+.note {
+	font-size: var(--text-xs);
+	line-height: 1.4;
+	color: var(--colour-text-muted);
+}
+
+@keyframes pop-in {
+	from {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}
+
+@keyframes fade-away {
+	to {
+		opacity: 0;
+	}
+}
+

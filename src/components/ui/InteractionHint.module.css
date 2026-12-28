@@ -1,0 +1,59 @@
+/* No halo, as this is an intro caption rather than a control; the text shadow keeps it readable over the spark's light.
+The hint is an instruction, so at its dimmest the breathing brings the full text colour down only to the muted level.
+It runs on filter so it never fights the opacity fade. */
+.hint {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: var(--text-sm);
+	font-style: italic;
+	letter-spacing: var(--tracking-wide);
+	/* When the words wrap on a narrow screen, each line is centred between the side lines, and the lines are evened out. */
+	text-align: center;
+	text-wrap: balance;
+	color: var(--colour-text);
+	text-shadow: 0 0 0.75em var(--colour-night-950);
+	animation: breathe var(--duration-breath) ease-in-out infinite;
+	transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.hint::before,
+.hint::after {
+	content: "";
+	width: var(--space-8);
+	height: 1px;
+	background: linear-gradient(to right, transparent, var(--colour-text-muted));
+}
+
+.hint::after {
+	background: linear-gradient(to left, transparent, var(--colour-text-muted));
+}
+
+.hint[data-visible="false"] {
+	opacity: 0;
+	animation-play-state: paused;
+}
+
+@keyframes breathe {
+	0%,
+	100% {
+		filter: opacity(0.55);
+	}
+
+	50% {
+		filter: opacity(1);
+	}
+}
+
+/* The root's attribute carries the visitor's motion choice; the media query covers a page whose scripts have not run. */
+:root[data-reduced-motion="true"] .hint {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root:not([data-reduced-motion]) .hint {
+		animation: none;
+	}
+}

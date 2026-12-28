@@ -1,0 +1,7 @@
+.list {
+	padding-left: var(--space-6);
+}
+
+.list li + li {
+	margin-top: var(--space-2);
+}

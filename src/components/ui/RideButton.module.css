@@ -1,0 +1,26 @@
+/* At least 44 pixels high, for a finger or a tremor. */
+.ride {
+	pointer-events: auto;
+}
+
+.button {
+	min-width: calc(var(--space-12) * 2);
+	min-height: calc(var(--space-8) + var(--space-3));
+	padding: var(--space-2) var(--space-6);
+	border: 1px solid var(--colour-text-muted);
+	border-radius: var(--radius-pill);
+	background: var(--colour-surface);
+	font: inherit;
+	font-size: var(--text-md);
+	letter-spacing: var(--tracking-wide);
+	color: var(--colour-text);
+	cursor: pointer;
+	transition:
+		color var(--duration-fast) var(--ease-out),
+		border-color var(--duration-fast) var(--ease-out);
+}
+
+.button:hover {
+	border-color: var(--colour-amber-500);
+	color: var(--colour-amber-300);
+}

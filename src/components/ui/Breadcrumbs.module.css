@@ -1,0 +1,60 @@
+.breadcrumbs {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: var(--layer-bar);
+	display: flex;
+	align-items: center;
+	height: var(--top-bar-height);
+	padding-top: var(--safe-top);
+	border-bottom: 1px solid var(--colour-hairline-faint);
+	background: var(--colour-night-950);
+	box-shadow: 0 var(--space-1) var(--space-6) var(--colour-bar-glow);
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+	text-transform: uppercase;
+}
+
+.list {
+	display: flex;
+	flex-wrap: wrap;
+	width: 100%;
+	max-width: var(--page-max-width, 46rem);
+	margin: 0 auto;
+	padding: 0 var(--space-4);
+	list-style: none;
+}
+
+/* Narrower screens keep the crumbs clear of the music control's three buttons, wrapping them if they run long. */
+@media (max-width: 56rem) {
+	.list {
+		padding-right: calc(var(--space-8) * 2 + var(--corner-button) + var(--space-1) * 2 + var(--space-4) + var(--space-2));
+	}
+}
+
+.crumb[aria-current="page"] {
+	color: var(--colour-text-muted);
+}
+
+.crumb + .crumb::before {
+	content: "›" / "";
+	margin: 0 var(--space-2);
+	color: var(--colour-text-faint);
+}
+
+.link {
+	color: var(--colour-text-muted);
+	text-decoration: none;
+	transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+	color: var(--colour-amber-300);
+}
+
+@media (max-width: 480px) {
+	.crumb + .crumb::before {
+		margin: 0 var(--space-1);
+	}
+}

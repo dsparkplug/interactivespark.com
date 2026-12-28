@@ -1,0 +1,35 @@
+.prompt {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-1);
+	margin: 0;
+	padding: var(--space-3) var(--space-6);
+	border: 1px solid var(--colour-amber-glow-faint);
+	border-radius: var(--radius-lg);
+	background: var(--colour-surface);
+	text-align: center;
+	animation: prompt-in var(--duration-slow) var(--ease-out);
+}
+
+.found {
+	font-size: var(--text-sm);
+	color: var(--colour-text);
+}
+
+.found strong {
+	font-weight: 600;
+	color: var(--colour-amber-300);
+}
+
+.instruction {
+	font-size: var(--text-xs);
+	letter-spacing: var(--tracking-wide);
+	color: var(--colour-text-muted);
+}
+
+@keyframes prompt-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-2));
+	}
+}

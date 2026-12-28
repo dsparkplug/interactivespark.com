@@ -1,0 +1,62 @@
+.root {
+	position: absolute;
+	inset: 0;
+	background: var(--colour-night-950);
+	outline: none;
+}
+
+/* The canvas sits in a positioned wrapper that covers the whole element and would be painted over its own outline or an
+inset shadow, so the ring is a layer drawn after it. A border also shows in forced-colours mode. */
+.root:focus-visible::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border: 2px solid var(--colour-focus);
+	pointer-events: none;
+}
+
+.canvas {
+	display: block;
+	touch-action: none;
+}
+
+.edgePointer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border-radius: 50%;
+	pointer-events: none;
+	background: radial-gradient(circle, var(--edge-pointer-core) 0 25%, var(--edge-pointer-halo) 50%, transparent 72%);
+	box-shadow: 0 0 6px 1px var(--edge-pointer-halo);
+	mix-blend-mode: screen;
+	transition: opacity var(--duration-fast) var(--ease-out);
+	will-change: transform, opacity;
+}
+
+@media (pointer: fine) {
+	.canvas {
+		cursor: none;
+	}
+}
+
+/* The marker at the edge is drawn with a gradient and a shadow, which forced-colours mode drops, so the system cursor,
+which the visitor may have made larger, shows in its place. */
+@media (forced-colors: active) {
+	/* The canvas keeps its own dark colours, so a ring in the theme's text colour alone vanishes under a light theme. A
+	ring in the text colour beside one in the page colour shows under any theme. */
+	.root:focus-visible::after {
+		forced-color-adjust: none;
+		border-color: CanvasText;
+		outline: 2px solid Canvas;
+		outline-offset: -4px;
+	}
+
+	.canvas {
+		cursor: auto;
+	}
+
+	.edgePointer {
+		display: none;
+	}
+}

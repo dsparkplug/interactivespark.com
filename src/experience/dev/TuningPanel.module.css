@@ -1,0 +1,12 @@
+/* Sits under the stats-gl frame-rate monitor, which is fixed at the top left with z-index 10000 and 48px tall. */
+.quality {
+	position: fixed;
+	top: 48px;
+	left: 0;
+	z-index: 10000;
+	padding: var(--space-1) var(--space-2);
+	background: var(--colour-surface);
+	color: var(--colour-amber-300);
+	font: var(--text-xs) / 1.2 monospace;
+	pointer-events: none;
+}

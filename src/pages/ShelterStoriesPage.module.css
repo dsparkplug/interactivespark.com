@@ -1,0 +1,49 @@
+.sources {
+	margin: 0;
+	font-size: var(--text-xs);
+	color: var(--colour-text-muted);
+}
+
+.sourcesSummary {
+	width: max-content;
+	letter-spacing: var(--tracking-wide);
+	cursor: pointer;
+}
+
+.sourcesSummary:hover {
+	color: var(--colour-text);
+}
+
+.sourceList {
+	margin: var(--space-2) 0 0;
+	padding-left: var(--space-4);
+}
+
+.toFind {
+	margin: var(--space-8) 0 0;
+	font-size: var(--text-sm);
+	font-style: italic;
+	color: var(--colour-text-muted);
+}
+
+/* The shared heading style drops the top margin of a section's first heading, so each story keeps its distance here. */
+.story {
+	margin-top: var(--space-8);
+}
+
+.folded > h2 {
+	margin-top: var(--space-4);
+}
+
+.foldedSummary {
+	width: max-content;
+	max-width: 100%;
+	font-size: var(--text-sm);
+	font-style: italic;
+	color: var(--colour-text-muted);
+	cursor: pointer;
+}
+
+.foldedSummary:hover {
+	color: var(--colour-text);
+}
