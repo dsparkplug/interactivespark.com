@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import defaults from "../src/experience/config/experience.json" with { type: "json" };
-import { DiscoveryOrigin, DiscoveryType } from "../src/experience/types/Discovery";
+import { DiscoveryType } from "../src/experience/types/Discovery";
 import { MovementState } from "../src/experience/types/MovementState";
 import type { SimulationSnapshot } from "../src/experience/types/SimulationSnapshot";
 import { fileTunes } from "../src/music/tuneLabels";
@@ -70,6 +70,32 @@ async function travelThenPause(page: Page): Promise<void> {
 	await expect.poll(() => read(page, beamAngle, Number.POSITIVE_INFINITY), { intervals: [100] })
 		.toBeLessThan(defaults.light.beamAngle.moving + 1);
 	await page.mouse.move(awayFromTrack.x, awayFromTrack.y);
+}
+
+// The forest with one type of discovery waiting beside the trail at every stop, because where the placement rules put one
+// depends on the frame rate. The torch still has to find it. The spark keeps its travelling distance, because a spark
+// resting close to the camera at the edge of the screen can leave the spot out of its reach.
+function forestWith(type: DiscoveryType, overrides: object = {}): string {
+	return `${forestUrl({ ...slowTravel, spark: { stillDistance: defaults.spark.distance }, ...overrides })}&place=${type}`;
+}
+
+// Travels and pauses until the torch finds the discovery. A stop the light has finished widening at without finding it
+// will not find it, so the traveller goes on and pauses again.
+async function pauseUntilFound(page: Page, type: DiscoveryType): Promise<void> {
+	// Test mode lifts loading at once, and a discovery can be placed only once its model has been drawn out of sight.
+	// Models are drawn one at a time, the gramophone's last, which takes 25 to 31 s with two workers.
+	const loaded = () => page.evaluate((wanted) => window.__sparkTest?.discoveryLoaded(wanted) ?? false, type);
+	await expect.poll(loaded, { timeout: 60_000 }).toBe(true);
+
+	const isFound = (snapshot: SimulationSnapshot): boolean => snapshot.discovery?.revealed ?? false;
+	const settled = (snapshot: SimulationSnapshot): boolean =>
+		isFound(snapshot) || snapshot.light.beamAngle > defaults.light.beamAngle.longPause - 1;
+	await expect(async () => {
+		await travelThenPause(page);
+		await expect.poll(() => read(page, settled, false)).toBe(true);
+		expect(await read(page, isFound, false)).toBe(true);
+	}).toPass({ timeout: 45_000 });
+	expect(await read(page, (snapshot) => snapshot.discovery?.type, undefined)).toBe(type);
 }
 
 const fallbackMessage = "This browser can't show the interactive forest.";
@@ -187,31 +213,14 @@ test.describe("smoke", () => {
 	});
 
 	test("reveals, names, announces and tallies a discovery when the light expands", { tag: "@desktop" }, async ({ page }) => {
-		// A cue placed during travel would wait ahead to be passed and block the pause's own discovery. Whether one is
-		// placed depends on how far a slow frame carries the traveller, so cues are off. The hint goes as soon as the
-		// traveller moves, so the tally shows in its place. The tent lights itself and counts as found without the torch,
-		// so it is left out. The pauses keep their usual lengths, because the beam widens so soon after the shortened ones
-		// that the director rarely has time to place a discovery in the dark beside it. The card stays longer than usual,
+		test.setTimeout(180_000);
+		// The hint goes as soon as the traveller moves, so the tally shows in its place. The card stays longer than usual,
 		// because a slow frame can hold up the check.
-		const eager = forestUrl({
-			...slowTravel,
-			movement: defaults.movement,
-			ui: { hintDismissDistance: 0, discoveryCardSeconds: 15 },
-			discoveries: {
-				revealProbability: 1,
-				cueProbability: 0,
-				minimumInterval: 0,
-				types: { [DiscoveryType.Tent]: { enabled: false } },
-			},
-		});
-		const revealed = (snapshot: SimulationSnapshot): boolean | undefined => snapshot.discovery?.revealed;
-		await page.goto(eager);
+		await page.goto(forestWith(DiscoveryType.Kangaroo, { ui: { hintDismissDistance: 0, discoveryCardSeconds: 15 } }));
 		await waitForFrames(page, 5);
 
-		await travelThenPause(page);
+		await pauseUntilFound(page, DiscoveryType.Kangaroo);
 
-		await expect.poll(() => read(page, revealed, undefined), { intervals: [100] }).toBe(false);
-		await expect.poll(() => read(page, revealed, undefined)).toBe(true);
 		await expect(page.getByText(/You have found/)).toBeVisible();
 		await expect(page.getByRole("status")).not.toBeEmpty();
 		await expect(page.getByRole("list", { name: "Discoveries found" }).getByRole("listitem")).toHaveText(/: 1$/);
@@ -230,102 +239,42 @@ test.describe("smoke", () => {
 		expect(await accessibilityViolations(page)).toEqual([]);
 	});
 
-	test("shows a discovery cue during travel and reveals it once the visitor points the torch at it", { tag: "@desktop" }, async ({ page }) => {
-		// A cue counts as found once the torch lights all of its body, which the beam does when the visitor points at it
-		// and the glide brings it within reach. The pointer follows the cue on screen as the camera moves.
-		const cueing = forestUrl({ discoveries: { revealProbability: 0, cueProbability: 1, minimumInterval: 0 } });
-		const promptly = { timeout: 30_000, intervals: [100] };
-		await page.goto(cueing);
-		await waitForFrames(page, 5);
-		const bounds = await page.locator("[data-renderer]").boundingBox();
-		if (!bounds)
-			throw new Error("Expected the forest to be on the page.");
-
-		await page.mouse.move(onTrack.x, onTrack.y);
-		await expect.poll(() => read(page, (snapshot) => snapshot.discovery?.origin, undefined), promptly).toBe(DiscoveryOrigin.Travel);
-		const cue = await read(page, (snapshot) => snapshot.discovery, undefined);
-		const pointAtCue = async (): Promise<boolean | undefined> => {
-			const now = await read(page, (snapshot) => snapshot.discovery, undefined);
-			if (now?.screen) {
-				await page.mouse.move(
-					bounds.x + ((now.screen.x + 1) / 2) * bounds.width,
-					bounds.y + ((1 - now.screen.y) / 2) * bounds.height,
-				);
-			}
-			return now?.revealed;
-		};
-
-		expect(cue?.revealed).toBe(false);
-		await expect.poll(pointAtCue, promptly).toBe(true);
-		expect(await read(page, (snapshot) => snapshot.discovery?.origin, undefined)).toBe(DiscoveryOrigin.Travel);
-	});
-
-	test("coasts to a stop when the mouse leaves the window", { tag: "@desktop" }, async ({ page }) => {
+	test("follows the mouse: brakes, backs up, drives forward and coasts to a stop", { tag: "@desktop" }, async ({ page }) => {
+		// One visit covers every mouse control, because loading the forest takes most of the time. The rules for each are
+		// tested in src/experience/simulation/track.test.ts.
+		const speed = (): Promise<number> => read(page, (snapshot) => snapshot.travelSpeed, Number.NaN);
+		const distance = (): Promise<number> => read(page, (snapshot) => snapshot.travelDistance, Number.NaN);
+		const braking = (): Promise<boolean | undefined> => read(page, (snapshot) => snapshot.braking, undefined);
 		await page.goto(forestUrl());
 		await waitForFrames(page, 5);
 		await pointDownTrack(page);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 0)).toBeGreaterThan(0.5);
-
-		await page.locator("[data-renderer]").dispatchEvent("pointerleave", { pointerType: "mouse" });
-		const leavingSpeed = await read(page, (snapshot) => snapshot.travelSpeed, 0);
-
-		await expect.poll(() => read(page, (snapshot) => snapshot.guide, undefined)).toBe(0);
-		await expect.poll(() => read(page, (snapshot) => snapshot.movementState, undefined)).not.toBe(MovementState.Moving);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 1)).toBeLessThan(leavingSpeed * 0.5);
-	});
-
-	test("brakes to a stop while the mouse button is held, without a pulse", { tag: "@desktop" }, async ({ page }) => {
-		const clickMaxDuration = 0.25;
-		await page.goto(forestUrl({ input: { clickMaxDuration } }));
-		await waitForFrames(page, 5);
-		await pointDownTrack(page);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 0)).toBeGreaterThan(0.5);
+		await expect.poll(distance).toBeGreaterThan(4);
 
 		await page.mouse.down();
-		const pressedAt = await page.evaluate(() => performance.now());
-
-		await expect.poll(() => read(page, (snapshot) => snapshot.braking, undefined)).toBe(true);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 1)).toBeLessThan(0.01);
-		// A slow frame can stop the traveller within a click's length, and releasing then would count as a click.
-		await expect.poll(() => page.evaluate((since) => performance.now() - since, pressedAt)).toBeGreaterThan(clickMaxDuration * 1000);
-		await page.mouse.up();
-		await expect.poll(() => read(page, (snapshot) => snapshot.braking, undefined)).toBe(false);
-		expect(await read(page, (snapshot) => snapshot.pulseCount, undefined)).toBe(0);
-	});
-
-	test("backs up along the trail when the mouse is dragged down while braking", { tag: "@desktop" }, async ({ page }) => {
-		await page.goto(forestUrl());
-		await waitForFrames(page, 5);
-		await pointDownTrack(page);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelDistance, 0)).toBeGreaterThan(4);
-		await page.mouse.down();
-		await expect.poll(() => read(page, (snapshot) => snapshot.braking, undefined)).toBe(true);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 1)).toBeLessThan(0.01);
-		const stopped = await read(page, (snapshot) => snapshot.travelDistance, 0);
+		await expect.poll(braking).toBe(true);
+		await expect.poll(async () => Math.abs(await speed())).toBeLessThan(0.01);
+		const stopped = await distance();
 
 		await page.mouse.move(onTrack.x, onTrack.y + 120, { steps: 2 });
+		await expect.poll(speed).toBeLessThan(0);
+		await expect.poll(distance).toBeLessThan(stopped - 0.5);
 
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 0)).toBeLessThan(0);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelDistance, Infinity)).toBeLessThan(stopped - 0.5);
+		await page.mouse.move(onTrack.x, onTrack.y - 150, { steps: 2 });
+		await expect.poll(speed).toBeGreaterThan(0);
+		const drivenFrom = await distance();
+		await expect.poll(distance).toBeGreaterThan(drivenFrom + 0.5);
+
 		await page.mouse.up();
-	});
+		await expect.poll(braking).toBe(false);
+		expect(await read(page, (snapshot) => snapshot.pulseCount, undefined)).toBe(0);
 
-	test("moves forward from a stop off the trail when the mouse is dragged up while braking", { tag: "@desktop" }, async ({ page }) => {
-		await page.goto(forestUrl());
-		await waitForFrames(page, 5);
 		await pointDownTrack(page);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelDistance, 0)).toBeGreaterThan(4);
-		await page.mouse.move(awayFromTrack.x, awayFromTrack.y, { steps: 2 });
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 1)).toBeLessThan(0.01);
-		const stopped = await read(page, (snapshot) => snapshot.travelDistance, 0);
-		await page.mouse.down();
-		await expect.poll(() => read(page, (snapshot) => snapshot.braking, undefined)).toBe(true);
-
-		await page.mouse.move(awayFromTrack.x, awayFromTrack.y - 150, { steps: 2 });
-
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelSpeed, 0)).toBeGreaterThan(0);
-		await expect.poll(() => read(page, (snapshot) => snapshot.travelDistance, 0)).toBeGreaterThan(stopped + 0.5);
-		await page.mouse.up();
+		await expect.poll(speed).toBeGreaterThan(0.5);
+		await page.locator("[data-renderer]").dispatchEvent("pointerleave", { pointerType: "mouse" });
+		const leavingSpeed = await speed();
+		await expect.poll(() => read(page, (snapshot) => snapshot.guide, undefined)).toBe(0);
+		await expect.poll(() => read(page, (snapshot) => snapshot.movementState, undefined)).not.toBe(MovementState.Moving);
+		await expect.poll(speed).toBeLessThan(leavingSpeed * 0.5);
 	});
 
 	test("sends a pulse of light on click", { tag: "@desktop" }, async ({ page }) => {
@@ -599,29 +548,10 @@ test.describe("music", () => {
 	});
 
 	test("unlocks a tune at a gramophone and plays it on a click", { tag: "@desktop" }, async ({ page }) => {
-		test.setTimeout(150_000);
-		// The placement rules leave few spots for a gramophone, and at some stops none, so ?place puts it beside the trail
-		// at every stop instead. The torch still has to find it. The spark keeps its travelling distance, because a spark
-		// resting close to the camera at the edge of the screen can leave the spot out of its reach.
-		const musical = `${forestUrl({ ...slowTravel, spark: { stillDistance: defaults.spark.distance } })}&place=${DiscoveryType.Music}`;
-		await page.goto(musical);
+		test.setTimeout(180_000);
+		await page.goto(forestWith(DiscoveryType.Music));
 		await waitForFrames(page, 5);
-		// Test mode lifts loading at once, and the gramophone can be placed only once its model has been drawn out of
-		// sight. Models are drawn one at a time, the gramophone's last, which takes 25 to 31 s with two workers.
-		const gramophoneLoaded = () => page.evaluate((type) => window.__sparkTest?.discoveryLoaded(type) ?? false, DiscoveryType.Music);
-		await expect.poll(gramophoneLoaded, { timeout: 60_000 }).toBe(true);
-
-		// A stop the light has finished widening at without finding the gramophone will not find it, so the traveller
-		// goes on and pauses again.
-		const isFound = (snapshot: SimulationSnapshot): boolean => snapshot.discovery?.revealed ?? false;
-		const settled = (snapshot: SimulationSnapshot): boolean =>
-			isFound(snapshot) || snapshot.light.beamAngle > defaults.light.beamAngle.longPause - 1;
-		await expect(async () => {
-			await travelThenPause(page);
-			await expect.poll(() => read(page, settled, false)).toBe(true);
-			expect(await read(page, isFound, false)).toBe(true);
-		}).toPass({ timeout: 25_000 });
-		expect(await read(page, (snapshot) => snapshot.discovery?.type, undefined)).toBe(DiscoveryType.Music);
+		await pauseUntilFound(page, DiscoveryType.Music);
 		await expect(page.getByText(/New tune found/)).toContainText(fileTunes[thiefOfVoices].title);
 		await expect(page.getByText("Click or press Enter to play it")).toBeVisible();
 

@@ -52,7 +52,7 @@ jobs:
       # are each machine's share of the tests, chosen from measured times. Any weights still run every test once.
       - run: bun run e2e --shard=${{ matrix.shard }}/3
         env:
-          PWTEST_SHARD_WEIGHTS: "31:10:27"
+          PWTEST_SHARD_WEIGHTS: "28:10:26"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
