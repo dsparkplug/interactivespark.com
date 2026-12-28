@@ -59,7 +59,7 @@ bun run dev          # the dev server
 bun run check        # lint, typecheck, unit tests with coverage and the production build
 ```
 
-The [Check workflow](.github/workflows/check.yml) runs `bun run check`, which includes the coverage thresholds, on every push and pull request, and the end-to-end suite on pushes to `main`. The badge at the top of this page shows its result.
+The [Check workflow](.github/workflows/check.yml) runs `bun run check`, which includes the coverage thresholds, on every push and pull request, and the end-to-end suite, split across three machines, on pushes to `main`. The badge at the top of this page shows its result.
 
 For the end-to-end tests, install the browsers once and then run the suite. On Linux, add `--with-deps` to the install so the system libraries come too.
 

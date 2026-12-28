@@ -26,7 +26,7 @@ jobs:
       - run: bun run check
 
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.shard }} of 3)
     needs: check
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -34,6 +34,10 @@ jobs:
     # The suite renders in software on a shared runner, so its timings are still being calibrated. Until it has passed
     # about ten runs in a row, a failure here is reported but does not fail the workflow or its badge.
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -44,11 +48,15 @@ jobs:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium webkit
-      - run: bun run e2e
+      # The slowest forest tests sit together, so an even split would give one machine over half the work. The weights
+      # are each machine's share of the tests, chosen from measured times. Any weights still run every test once.
+      - run: bun run e2e --shard=${{ matrix.shard }}/3
+        env:
+          PWTEST_SHARD_WEIGHTS: "31:10:27"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
