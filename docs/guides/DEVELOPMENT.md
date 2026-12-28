@@ -43,7 +43,7 @@ You also need a browser with WebGPU for the full experience; the WebGL2 backend 
 | `build` | Typecheck then production build into `dist/` |
 | `preview` | Serve `dist/` locally |
 | `lint` | ESLint, zero warnings allowed |
-| `typecheck` | `tsc -b` |
+| `typecheck` | `tsc -b` with TypeScript 7, installed as `@typescript/native`. The `typescript` package stays at 6 for lint, until typescript-eslint supports 7. |
 | `test` / `test:watch` / `test:coverage` | Vitest |
 | `e2e` | Playwright smoke tests (builds and previews first, on port 4173 unless `E2E_PORT` sets another, so a second checkout can run them at the same time) |
 | `assets` | Rebuild `src/experience/assets/files/` from `assets-source/` (see [Assets](ASSETS.md)) |

@@ -49,7 +49,7 @@ export function applySkinning(builder: NodeBuilder, skeleton: Skeleton): Node {
 
 	positionLocal.assign(skin.mul(vec4(positionLocal, 1)).xyz);
 	normalLocal.assign(rotation.mul(normalLocal));
-	if (builder.geometry.hasAttribute("tangent"))
+	if (builder.geometry?.hasAttribute("tangent"))
 		tangentLocal.assign(rotation.mul(tangentLocal));
 	return positionLocal;
 }

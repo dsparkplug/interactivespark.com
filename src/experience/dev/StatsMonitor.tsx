@@ -1,15 +1,15 @@
+import { addAfterEffect, addEffect } from "@react-three/fiber";
 import { type ReactNode, useEffect, useRef } from "react";
 import Stats from "stats-gl";
-import { TimestampQuery } from "three/webgpu";
 import { useNodeRenderer } from "../scene/useNodeRenderer";
 import { useSafeFrame } from "../scene/useSafeFrame";
+import { FrameTimer } from "./FrameTimer";
 
 // Frame-rate monitor for development, loaded only with ?debug. Where the device supports timestamp queries it also
-// shows GPU time per frame, read back from the previous frame's queries.
+// shows GPU time per frame, read back from an earlier frame's queries.
 export default function StatsMonitor(): ReactNode {
 	const renderer = useNodeRenderer();
 	const stats = useRef<Stats | null>(null);
-	const timed = useRef(false);
 
 	// stats-gl wraps renderer.info.reset to time each frame and never unwraps it, so a remount would time every frame
 	// once more for each earlier monitor. The renderer is already initialised, so init wraps it before returning, as an
@@ -22,25 +22,21 @@ export default function StatsMonitor(): ReactNode {
 		});
 		document.body.appendChild(monitor.dom);
 		stats.current = monitor;
-		timed.current = trackGPU;
+		const frameTimer = new FrameTimer(renderer);
+		const stopBeginning = addEffect(() => frameTimer.begin());
+		const stopEnding = addAfterEffect(() => frameTimer.end());
 		return () => {
 			stats.current = null;
+			stopBeginning();
+			stopEnding();
+			frameTimer.end();
 			monitor.dispose();
 			Reflect.deleteProperty(renderer.info, "reset");
 		};
 	}, [renderer]);
 
-	// Reading the timings back fails once the device is lost, and then stops.
-	const stopTiming = (): void => {
-		timed.current = false;
-	};
-
 	useSafeFrame(() => {
 		stats.current?.update();
-		if (timed.current) {
-			renderer.resolveTimestampsAsync(TimestampQuery.RENDER).catch(stopTiming);
-			renderer.resolveTimestampsAsync(TimestampQuery.COMPUTE).catch(stopTiming);
-		}
 	});
 
 	return null;

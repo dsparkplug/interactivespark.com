@@ -77,7 +77,7 @@ export const sparseForest = {
 
 // Early frames can hold up the main thread for about 20 s, most likely compiling the forest's shaders in software (see
 // "Software rendering" in docs/conventions/TESTING.md).
-const startUpFrameWait = 40_000;
+const startUpFrameWait = 60_000;
 
 export async function waitForFrames(page: Page, count: number): Promise<void> {
 	await expect.poll(() => page.evaluate(() => window.__sparkTest?.frameCount ?? 0), { timeout: startUpFrameWait }).toBeGreaterThan(count);

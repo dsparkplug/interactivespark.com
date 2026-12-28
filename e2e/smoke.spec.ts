@@ -125,6 +125,8 @@ test.describe("failure", () => {
 
 test.describe("smoke", () => {
 	test("starts and initialises the renderer", async ({ page }) => {
+		// Full quality in software can take over a minute on four threads.
+		test.slow();
 		await page.goto(homeUrl);
 
 		await expect(page).toHaveTitle(/^Interactive Spark: /);

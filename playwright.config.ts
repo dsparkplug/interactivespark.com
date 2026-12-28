@@ -12,9 +12,9 @@ export default defineConfig({
 	// docs/conventions/TESTING.md). Four workers starve each other of frames for seconds at a time, even on a fast
 	// desktop, and two do the same on GitHub's machines, which have four threads.
 	workers: onCi ? 1 : 2,
-	// An interaction test may wait up to 40 s for the first frames and another 15 s for each thing it checks, so the
+	// An interaction test may wait up to 60 s for the first frames and another 15 s for each thing it checks, so the
 	// whole test needs longer than the default 30 s or it times out before the waits have run their course.
-	timeout: 90_000,
+	timeout: 120_000,
 	// Rendering the forest in software can hold up the page's main thread for several seconds, so every assertion
 	// waits up to 15 s rather than the default 5 s.
 	expect: { timeout: 15_000 },

@@ -7,6 +7,7 @@ import { useSafeFrame } from "../scene/useSafeFrame";
 import type { Simulation } from "../simulation/Simulation";
 import { useExperienceUiStore } from "../state/experienceUiStore";
 import { DiscoveryOrigin } from "../types/Discovery";
+import { gpuFrameTime } from "./FrameTimer";
 
 const longFrameMs = 50;
 // A frame counts as a stutter only when it is this many times as long as the average over the second before it, so a
@@ -111,7 +112,7 @@ export default function FrameLog(): ReactNode {
 
 	useSafeFrame((_, delta) => {
 		const tally = tallyRef.current;
-		const { memory, render } = renderer.info;
+		const { memory } = renderer.info;
 		const newGeometries = memory.geometries - tally.geometries;
 		const newTextures = memory.textures - tally.textures;
 		tally.geometries = memory.geometries;
@@ -137,7 +138,7 @@ export default function FrameLog(): ReactNode {
 		const at = (now - tally.since) / 1000;
 		const ms = delta * 1000;
 		if (ms >= longFrameMs && (tally.fps === 0 || ms >= (spikeFactor * 1000) / tally.fps)) {
-			const gpuMs = render.timestamp;
+			const gpuMs = gpuFrameTime(renderer);
 			log(describeFrame({ ms, at, simulation, tally, geometries: newGeometries, textures: newTextures, gpuMs }));
 		}
 
@@ -153,7 +154,7 @@ export default function FrameLog(): ReactNode {
 		if (tally.fps < settings.lowerFps) {
 			const fps = tally.fps.toFixed(0);
 			const parts = [`${fps} fps over the second to ${at.toFixed(1)} s at ${config.qualityLevel} quality`];
-			const gpu = gpuTime(render.timestamp);
+			const gpu = gpuTime(gpuFrameTime(renderer));
 			if (gpu)
 				parts.push(gpu);
 			log(`[frames] ${parts.join(", ")}`);
