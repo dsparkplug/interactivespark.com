@@ -1,6 +1,6 @@
 # Asset Licences
 
-The code in this repository is released under the [MIT licence](LICENSE). The MIT licence does not cover the media listed here. Each item keeps its own licence, whether it is a source file under `assets-source/` or a processed copy under `src/experience/assets/files/`, `src/assets/`, `src/music/audio/` or `public/`. The public repository leaves `assets-source/` out because of its size, so the paths to it below describe the originals kept by the author.
+The code in this repository is released under the [MIT licence](LICENSE). The MIT licence does not cover the media listed here. Each item keeps its own licence, and that licence applies both to the copies under `src/experience/assets/files/`, `src/assets/`, `src/music/audio/` and `public/` and to the originals they were made from.
 
 ## Third-party assets under CC0
 
@@ -32,7 +32,7 @@ The link preview image, `public/og-image.jpg`, is a capture of the forest that s
 
 ## Forest Life photos
 
-Apart from the author's own, listed below, the photos on the Forest Life page come from [iNaturalist](https://www.inaturalist.org/). Each keeps the licence its photographer chose: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) or [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The originals are in `assets-source/images/forest-life/`, and the build crops and resizes them into `src/assets/forest-life/`. Each photo is credited beside it on the page and on the credits page.
+Apart from the author's own, listed below, the photos on the Forest Life page come from [iNaturalist](https://www.inaturalist.org/). Each keeps the licence its photographer chose: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) or [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The copies in `src/assets/forest-life/` have been cropped and resized. Each photo is credited beside it on the page and on the credits page.
 
 | Species | Photographer | Source | Licence |
 |---|---|---|---|
@@ -63,10 +63,10 @@ Copyright © 2026 Dave Sparks. All rights reserved. These are not covered by the
 
 | Media | Files |
 |---|---|
-| The discovery models generated for the site: the biker, southern boobook, crimson rosella, echidna, emu, female hiker, tawny frogmouth, garden orb-weaver, gramophone, hiker, koala, lyrebird, brushtail possum, red-bellied black snake, sugar glider, vermilion grisette, Yowie and burning airman | `assets-source/models/` and `assets-source/rigging/`, and the processed copies in `src/experience/assets/files/models/` |
-| The red-bellied black snake image on the error and not-found pages | `assets-source/images/redBellyBlackSnake.png` and `src/assets/redBellyBlackSnake.webp` |
-| The plant images: austral bracken, silver wattle (in flower and leaves only), spiny-headed mat-rush, drooping she-oak, prickly tea-tree (in flower and leaves only), kangaroo grass, common everlasting, purple coral pea and black-anther flax lily | `assets-source/images/plants/`, and the atlas built from them in `src/experience/assets/files/textures/plants/` |
-| The Forest Life page's photos of the eastern grey kangaroo, common brushtail possum, short-beaked echidna, superb lyrebird, emu, garden orb-weaver, ghost fungus and vermilion grisette | `kangaroo`, `possum`, `echidna`, `lyrebird`, `emu`, `gardenOrbWeaver`, `ghostFungus` and `vermilionGrisette` in `assets-source/images/forest-life/` and `src/assets/forest-life/`, and the originals in `assets-source/images/forest-photos/` |
+| The discovery models generated for the site: the biker, southern boobook, crimson rosella, echidna, emu, female hiker, tawny frogmouth, garden orb-weaver, gramophone, hiker, koala, lyrebird, brushtail possum, red-bellied black snake, sugar glider, vermilion grisette, Yowie and burning airman | `src/experience/assets/files/models/` |
+| The red-bellied black snake image on the error and not-found pages | `src/assets/redBellyBlackSnake.webp` |
+| The plant images: austral bracken, silver wattle (in flower and leaves only), spiny-headed mat-rush, drooping she-oak, prickly tea-tree (in flower and leaves only), kangaroo grass, common everlasting, purple coral pea and black-anther flax lily | The atlas in `src/experience/assets/files/textures/plants/` |
+| The Forest Life page's photos of the eastern grey kangaroo, common brushtail possum, short-beaked echidna, superb lyrebird, emu, garden orb-weaver, ghost fungus and vermilion grisette | `kangaroo`, `possum`, `echidna`, `lyrebird`, `emu`, `gardenOrbWeaver`, `ghostFungus` and `vermilionGrisette` in `src/assets/forest-life/` |
 | The Forest Life page's link preview image, made from the author's photos of the kangaroo, echidna, garden orb-weaver and ghost fungus | `public/og-forest-life.jpg` |
 | The Bus Shelter Stories page's link preview image, a capture of the forest showing the Yowie in its bus shelter | `public/og-bus-shelter-stories.jpg` |
 | The tunes: Only Shadow, Thief of Voices, Night Ride through the Forest and Moonlit Trees | `src/music/audio/` |

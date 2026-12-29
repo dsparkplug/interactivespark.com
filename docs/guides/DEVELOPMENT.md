@@ -46,7 +46,7 @@ You also need a browser with WebGPU for the full experience; the WebGL2 backend 
 | `typecheck` | `tsc -b` with TypeScript 7, installed as `@typescript/native`. The `typescript` package stays at 6 for lint, until typescript-eslint supports 7. |
 | `test` / `test:watch` / `test:coverage` | Vitest |
 | `e2e` | Playwright smoke tests (builds and previews first, on port 4173 unless `E2E_PORT` sets another, so a second checkout can run them at the same time) |
-| `assets` | Rebuild `src/experience/assets/files/` from `assets-source/` (see [Assets](ASSETS.md)) |
+| `assets` | Rebuild `src/experience/assets/files/` from the source files (see [Assets](ASSETS.md)) |
 | `rig` | Rebuild a generated model's skeleton with Blender: `bun run rig <name>` (see [Assets](ASSETS.md#rigging-with-blender)) |
 | `deploy` | From a clean `main` only: `check`, then the end-to-end tests (`e2e`, about four minutes, needing Playwright's Chromium and WebKit installed from the same terminal), then build the site into a temporary folder, upload it to Cloudflare Pages with Wrangler and raise the version's patch number |
 | `check` | lint, typecheck, test, build |
