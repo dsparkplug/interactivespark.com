@@ -203,7 +203,7 @@ Open the printed address with `?analytics`, interact, then switch tabs to send t
 1. Add a member to `AnalyticsEventName` in `src/types/Analytics.ts`.
 2. Add a variant to `analyticsEventSchema` in `src/analytics/eventSchema.ts`, using only the `item`, `detail`, `value` and `count` fields it needs. Only the server fills the `label` column.
 3. Call `analytics.track(...)` where it happens. In the frame loop, only call it when something has actually happened, never every frame.
-4. Add the event to the table above and, if it is worth a summary, a query to `scripts/stats.mjs`.
+4. Add the event to the table above and, if it is worth a summary, a query to `scripts/stats.ts`.
 
 A new column needs a new migration file in `migrations/`, applied with `wrangler d1 migrations apply`.
 

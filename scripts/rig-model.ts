@@ -18,7 +18,7 @@ const blenderName = process.platform === "win32" ? "blender.exe" : "blender";
 const macApplication = "/Applications/Blender.app/Contents/MacOS/Blender";
 const windowsFolder = "C:/Program Files/Blender Foundation";
 
-function findOnPath() {
+function findOnPath(): string | null {
 	for (const folder of (process.env.PATH ?? "").split(path.delimiter)) {
 		const executable = path.join(folder, blenderName);
 		if (folder && existsSync(executable))
@@ -27,7 +27,7 @@ function findOnPath() {
 	return null;
 }
 
-function findBlender() {
+function findBlender(): string | null {
 	if (process.env.BLENDER)
 		return process.env.BLENDER;
 
@@ -49,10 +49,13 @@ function findBlender() {
 }
 
 // Tripo's GLB has the right mesh and materials but a corrupt skin, so only the static mesh goes to Blender.
-async function writeStaticMesh(input, output) {
+async function writeStaticMesh(input: string, output: string): Promise<void> {
 	const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 	const document = await io.read(input);
 	const scene = document.getRoot().listScenes()[0];
+	if (!scene)
+		throw new Error(`${input} holds no scene.`);
+
 	for (const node of document.getRoot().listNodes()) {
 		const mesh = node.getMesh();
 		if (!mesh)

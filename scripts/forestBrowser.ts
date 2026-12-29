@@ -1,14 +1,14 @@
 // What the scripts that open the forest in a browser share: a dev server, headless Chromium with a GPU, and the steps
 // every capture takes.
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import { type Browser, chromium, type Page } from "@playwright/test";
 import { createServer } from "vite";
 
 const root = path.resolve(import.meta.dirname, "..");
 const framesBeforeCapture = 60;
 
 // Runs the work against a dev server on a free port and closes the server however the work ends.
-export async function withForestServer(work) {
+export async function withForestServer<T>(work: (baseUrl: string) => Promise<T>): Promise<T> {
 	const server = await createServer({ root, configFile: path.join(root, "vite.config.ts"), logLevel: "error", server: { port: 0 } });
 	try {
 		await server.listen();
@@ -22,7 +22,7 @@ export async function withForestServer(work) {
 	}
 }
 
-export async function withForestBrowser(work) {
+export async function withForestBrowser<T>(work: (browser: Browser) => Promise<T>): Promise<T> {
 	const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist"] });
 	try {
 		return await work(browser);
@@ -31,18 +31,22 @@ export async function withForestBrowser(work) {
 	}
 }
 
-/* global window -- the functions passed to page.waitForFunction and page.evaluate run in the browser. */
-export async function waitForFrames(page) {
+// The functions passed to page.waitForFunction and page.evaluate run in the browser.
+export async function waitForFrames(page: Page): Promise<void> {
 	await page.waitForFunction((count) => (window.__sparkTest?.frameCount ?? 0) > count, framesBeforeCapture, { timeout: 120_000 });
 }
 
-export async function hideOverlay(page) {
+export async function hideOverlay(page: Page): Promise<void> {
 	await page.addStyleTag({ content: "header, footer, button { visibility: hidden !important; }" });
 }
 
 // Points down the trail for the given distance, then up into the dark, which stops the spark.
-export async function travelThenPause(page, metres) {
-	const { width, height } = page.viewportSize();
+export async function travelThenPause(page: Page, metres: number): Promise<void> {
+	const viewport = page.viewportSize();
+	if (!viewport)
+		throw new Error("The page needs a set viewport size.");
+
+	const { width, height } = viewport;
 	const start = await page.evaluate(() => window.__sparkTest?.simulation.travelDistance ?? 0);
 	await page.mouse.move(width / 2, height * 0.67);
 	await page.waitForFunction(

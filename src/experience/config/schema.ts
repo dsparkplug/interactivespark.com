@@ -33,7 +33,7 @@ export const mothLimit = 600;
 // The burning airman's embers are laid out once at this size.
 export const emberLimit = 400;
 
-// The photographic textures are built only at these sizes (scripts/build-assets.mjs).
+// The photographic textures are built only at these sizes (scripts/build-assets.ts).
 export const textureSizes = [512, 1024] as const;
 
 function num(min: number, max: number, options: SettingOptions = {}): z.ZodNumber {

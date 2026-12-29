@@ -18,7 +18,7 @@ These are dedicated to the public domain under [CC0 1.0](https://creativecommons
 
 ## Third-party models under CC BY 4.0
 
-These models are licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Anyone who shares them, including in a copy of this repository, must keep this attribution, link the licence and say that they were modified. Every one was modified by Dave Sparks for this site, as each entry describes. The asset build (`scripts/build-assets.mjs`) makes the changes to the files, and the site makes the recolouring when it draws the model.
+These models are licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Anyone who shares them, including in a copy of this repository, must keep this attribution, link the licence and say that they were modified. Every one was modified by Dave Sparks for this site, as each entry describes. The asset build (`scripts/build-assets.ts`) makes the changes to the files, and the site makes the recolouring when it draws the model.
 
 | Model | Used for | Author | Source | Modified by Dave Sparks |
 |---|---|---|---|---|

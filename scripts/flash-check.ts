@@ -2,9 +2,11 @@
 // virtual clock at 60 frames a second, however slowly the machine renders, and every frame is measured. Run
 // `bun run flashes`; the accessibility plan records the results. It exits with 1 if any scene fails, or if a scene's
 // effect never happened, since a dark, still forest would otherwise pass without measuring anything.
+import type { Browser, CDPSession, Page } from "@playwright/test";
 import sharp from "sharp";
-import { analyseFlashes, flashAreas, readFrame } from "../build/flashAnalysis.ts";
-import { withForestBrowser, withForestServer } from "./forestBrowser.mjs";
+import { analyseFlashes, flashAreas, type FlashResult, type FrameReading, readFrame } from "../build/flashAnalysis.ts";
+import type { DiscoveryType } from "../src/experience/types/Discovery.ts";
+import { withForestBrowser, withForestServer } from "./forestBrowser.ts";
 
 const framesPerSecond = 60;
 const viewport = { width: 1024, height: 768 };
@@ -17,9 +19,44 @@ const awayFromTrack = { x: viewport.width * 0.94, y: viewport.height * 0.55 };
 const shelterSeconds = 24;
 const sceneSeconds = 16;
 
-/* global window -- the functions passed to the page run in the browser. */
-function installVirtualClock(frameLength) {
-	const callbacks = new Map();
+type Snapshot = NonNullable<Window["__sparkTest"]>["simulation"];
+// Node cannot run an enum, so a discovery is named by its value.
+type DiscoveryName = `${DiscoveryType}`;
+type FlashStep = (count: number) => void;
+
+interface Session {
+	page: Page;
+	cdp: CDPSession;
+	readings: FrameReading[];
+}
+
+// act may end the recording early by returning true before a frame, and watch by returning true after one.
+interface Hooks {
+	act?: (frame: number) => Promise<boolean>;
+	watch?: (state: Snapshot | null) => boolean;
+}
+
+interface Outcome {
+	note: string;
+	measured: boolean;
+}
+
+interface Scene {
+	name: string;
+	place?: DiscoveryName;
+	query?: Record<string, string>;
+	reducedMotion?: boolean;
+	run: (session: Session) => Promise<Outcome>;
+}
+
+interface SceneResult extends FlashResult, Outcome {
+	scene: string;
+	frames: number;
+}
+
+// The functions passed to the page run in the browser.
+function installVirtualClock(frameLength: number): void {
+	const callbacks = new Map<number, FrameRequestCallback>();
 	let nextId = 1;
 	let now = 0;
 	window.requestAnimationFrame = (callback) => {
@@ -30,7 +67,7 @@ function installVirtualClock(frameLength) {
 		callbacks.delete(id);
 	};
 	performance.now = () => now;
-	Reflect.set(window, "__flashStep", (count) => {
+	Reflect.set(window, "__flashStep", (count: number) => {
 		for (let frame = 0; frame < count; frame++) {
 			now += frameLength;
 			const due = [...callbacks.values()];
@@ -44,9 +81,9 @@ function installVirtualClock(frameLength) {
 const frameTimeout = 30_000;
 
 // Playwright never times out an evaluation or a CDP call, so a frame that hangs would stall the whole run.
-async function withTimeout(promise, what) {
-	let timer;
-	const timeout = new Promise((_, reject) => {
+async function withTimeout<T>(promise: Promise<T>, what: string): Promise<T> {
+	let timer: NodeJS.Timeout | undefined;
+	const timeout = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => reject(new Error(`${what} took more than ${frameTimeout / 1000} seconds.`)), frameTimeout);
 	});
 	try {
@@ -56,21 +93,21 @@ async function withTimeout(promise, what) {
 	}
 }
 
-function step(page, count = 1) {
-	return withTimeout(page.evaluate((frames) => Reflect.get(window, "__flashStep")(frames), count), "A frame");
+function step(page: Page, count = 1): Promise<void> {
+	return withTimeout(page.evaluate((frames) => (Reflect.get(window, "__flashStep") as FlashStep)(frames), count), "A frame");
 }
 
-function snapshot(page) {
+function snapshot(page: Page): Promise<Snapshot | null> {
 	return page.evaluate(() => window.__sparkTest?.simulation ?? null);
 }
 
 // Runs frames until the forest has drawn a few dozen and, for a placed scene, has its models ready to place.
-async function warmUp(page, place) {
+async function warmUp(page: Page, place: Scene["place"]): Promise<void> {
 	for (let attempt = 0; attempt < 600; attempt++) {
 		await step(page, 10);
 		const ready = await page.evaluate((type) => {
 			const hook = window.__sparkTest;
-			return (hook?.frameCount ?? 0) > 60 && (type === undefined || hook?.discoveryLoaded(type) === true);
+			return (hook?.frameCount ?? 0) > 60 && (type === undefined || hook?.discoveryLoaded(type as DiscoveryType) === true);
 		}, place);
 		if (ready)
 			return;
@@ -78,7 +115,7 @@ async function warmUp(page, place) {
 	throw new Error(`The forest did not finish loading${place ? ` ${place}` : ""}.`);
 }
 
-async function captureFrame(cdp) {
+async function captureFrame(cdp: CDPSession): Promise<FrameReading> {
 	const clip = { x: 0, y: 0, ...viewport, scale: sampleScale };
 	const { data } = await withTimeout(cdp.send("Page.captureScreenshot", { format: "png", clip }), "A screenshot");
 	const image = sharp(Buffer.from(data, "base64")).removeAlpha().raw();
@@ -88,9 +125,7 @@ async function captureFrame(cdp) {
 
 // Records frames for the given seconds, calling act before each frame with its number, and watch after it every half
 // second with the simulation's snapshot. Either may end the recording early by returning true.
-/** @typedef {NonNullable<Window["__sparkTest"]>["simulation"]} Snapshot */
-/** @param {{ act?: (frame: number) => Promise<boolean>, watch?: (state: Snapshot | null) => boolean }} [hooks] */
-async function record(session, seconds, hooks = {}) {
+async function record(session: Session, seconds: number, hooks: Hooks = {}): Promise<void> {
 	const { act, watch } = hooks;
 	const { page, cdp, readings } = session;
 	for (let frame = 0; frame < seconds * framesPerSecond; frame++) {
@@ -106,7 +141,7 @@ async function record(session, seconds, hooks = {}) {
 	}
 }
 
-async function openScene(browser, baseUrl, { query, place, reducedMotion }) {
+async function openScene(browser: Browser, baseUrl: string, { query, place, reducedMotion }: Scene): Promise<Session> {
 	const page = await browser.newPage({ viewport, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
 	await page.addInitScript(installVirtualClock, 1000 / framesPerSecond);
 	const params = new URLSearchParams({ seed: "1", test: "", quality: "high", renderer: "webgl", ...query });
@@ -119,7 +154,7 @@ async function openScene(browser, baseUrl, { query, place, reducedMotion }) {
 }
 
 // Each scene returns a note for the results and whether its effect happened, so it measured what it names.
-async function travelAndStop(session) {
+async function travelAndStop(session: Session): Promise<Outcome> {
 	await session.page.mouse.move(onTrack.x, onTrack.y);
 	await record(session, 5);
 	const travelled = (await snapshot(session.page))?.travelDistance ?? 0;
@@ -128,7 +163,7 @@ async function travelAndStop(session) {
 	return { note: `travelled ${travelled.toFixed(1)} m and stopped`, measured: travelled > 1 };
 }
 
-async function onePulse(session) {
+async function onePulse(session: Session): Promise<Outcome> {
 	await session.page.focus("[role=application]");
 	await record(session, 1);
 	await session.page.keyboard.press("Enter");
@@ -138,7 +173,7 @@ async function onePulse(session) {
 }
 
 // A visitor tapping Enter five times a second, faster than the pulse's cooldown lets it repeat.
-async function rapidPulses(session) {
+async function rapidPulses(session: Session): Promise<Outcome> {
 	await session.page.focus("[role=application]");
 	let pulses = 0;
 	await record(session, 4, {
@@ -155,12 +190,17 @@ async function rapidPulses(session) {
 	return { note: `${pulses} pulses`, measured: pulses > 1 };
 }
 
-function watchFor(type) {
+function isRevealed(state: Snapshot | null, type: DiscoveryName): boolean {
+	const shown: string | undefined = state?.discovery?.type;
+	return shown === type && state?.discovery?.revealed === true;
+}
+
+function watchFor(type: DiscoveryName): Scene["run"] {
 	return async (session) => {
 		let revealed = false;
 		await record(session, sceneSeconds, {
 			watch: (state) => {
-				revealed ||= state?.discovery?.type === type && state?.discovery?.revealed === true;
+				revealed ||= isRevealed(state, type);
 				return false;
 			},
 		});
@@ -169,13 +209,13 @@ function watchFor(type) {
 }
 
 // A bus shelter's scene runs once the torch has lit inside it, and the Yowie's ends when the light comes back.
-function watchShelter(type) {
+function watchShelter(type: DiscoveryName): Scene["run"] {
 	return async (session) => {
 		let revealed = false;
 		let darkest = 0;
 		await record(session, shelterSeconds, {
 			watch: (state) => {
-				revealed ||= state?.discovery?.type === type && state?.discovery?.revealed === true;
+				revealed ||= isRevealed(state, type);
 				darkest = Math.max(darkest, state?.smother ?? 0);
 				return type === "yowie" && darkest === 1 && state?.smother === 0;
 			},
@@ -188,7 +228,7 @@ function watchShelter(type) {
 	};
 }
 
-const scenes = [
+const scenes: readonly Scene[] = [
 	{ name: "Travelling, then stopping", run: travelAndStop },
 	{ name: "One pulse of light", run: onePulse },
 	{ name: "Pulses as fast as Enter is tapped", run: rapidPulses },
@@ -203,15 +243,16 @@ const scenes = [
 	{ name: "Yowie, reduced motion", place: "yowie", reducedMotion: true, run: watchShelter("yowie") },
 ];
 
-async function runScene(browser, baseUrl, scene) {
+async function runScene(browser: Browser, baseUrl: string, scene: Scene): Promise<SceneResult> {
 	const opened = await openScene(browser, baseUrl, scene);
 	const { note, measured } = await scene.run(opened);
 	const analysis = analyseFlashes(opened.readings, framesPerSecond);
 	return { scene: scene.name, note, frames: opened.readings.length, ...analysis, measured, passes: measured && analysis.passes };
 }
 
-function printResult(result) {
-	const verdict = !result.measured ? "NOT MEASURED" : result.passes ? "pass" : "FAIL";
+function printResult(result: SceneResult): void {
+	const checked = result.passes ? "pass" : "FAIL";
+	const verdict = result.measured ? checked : "NOT MEASURED";
 	const flashes = `${result.generalTransitions / 2} flashes/s, ${result.redTransitions / 2} red`;
 	const margin = `largest change ${result.largestLuminanceChange.toFixed(3)} of 0.1, red ${result.largestRedChange.toFixed(1)} of 20`;
 	console.log(`${verdict}  ${result.scene} (${result.frames} frames, ${result.note}): ${flashes}; ${margin}`);

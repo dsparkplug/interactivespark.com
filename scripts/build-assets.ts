@@ -3,19 +3,19 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { NodeIO } from "@gltf-transform/core";
+import { NodeIO, type Transform } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, meshopt, metalRough, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
-import sharp from "sharp";
+import sharp, { type OverlayOptions, type Region } from "sharp";
 import { missingFiles, replaceFolder } from "../build/assetFolders.ts";
 import { imageLabelXmp, plantLabel } from "../build/imageLabel.ts";
 import { isTripoExport, originalModel, tripoLabel } from "../build/modelLabel.ts";
 import { squareSize } from "../build/plantAtlasChecks.ts";
 import { sourceEnumValue, sourceEnumValues } from "../build/sourceEnum.ts";
-import { paintGoannaMarkings } from "./goanna-markings.mjs";
-import { buildPlantAtlas, hasPlantRecipe } from "./plant-atlas.mjs";
-import { markSpines } from "./spine-heights.mjs";
+import { paintGoannaMarkings } from "./goanna-markings.ts";
+import { buildPlantAtlas, hasPlantRecipe } from "./plant-atlas.ts";
+import { markSpines } from "./spine-heights.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const source = path.join(root, "assets-source");
@@ -29,7 +29,13 @@ const modelNames = sourceEnumValues(assetTypes, "ModelName");
 const plantNames = sourceEnumValues(assetTypes, "PlantImage");
 const goanna = sourceEnumValue(assetTypes, "ModelName", "Goanna");
 const echidna = sourceEnumValue(assetTypes, "ModelName", "Echidna");
-const maps = [
+interface TextureMap {
+	suffix: string;
+	name: string;
+	quality: number;
+}
+
+const maps: readonly TextureMap[] = [
 	{ suffix: "diff", name: "colour", quality: 82 },
 	{ suffix: "nor_gl", name: "normal", quality: 92 },
 	{ suffix: "arm", name: "arm", quality: 88 },
@@ -55,7 +61,7 @@ const forestLifeFolder = path.join(source, "images", "forest-life");
 const forestLifeSize = 320;
 
 // A square, in source pixels, for a Forest Life photo whose subject is too small in a centred crop.
-const forestLifeCrops = {
+const forestLifeCrops: Readonly<Record<string, Region>> = {
 	echidna: { left: 302, top: 98, width: 1020, height: 1020 },
 	emu: { left: 917, top: 392, width: 235, height: 235 },
 	gardenOrbWeaver: { left: 220, top: 460, width: 680, height: 680 },
@@ -69,25 +75,25 @@ const forestLifeCrops = {
 	redBellyBlackSnake: { left: 410, top: 160, width: 480, height: 480 },
 };
 
-function textureInput(set, map) {
+function textureInput(set: string, map: TextureMap): string {
 	return path.join(source, "textures", set, `${set}_${map.suffix}_1k.jpg`);
 }
 
-function plantInput(name) {
+function plantInput(name: string): string {
 	const folder = path.join(source, "images", "plants");
 	const png = path.join(folder, `${name}.png`);
 	return existsSync(png) ? png : path.join(folder, `${name}.webp`);
 }
 
-function croppedPhotoInput(name) {
+function croppedPhotoInput(name: string): string {
 	return path.join(forestLifeFolder, `${name}.jpg`);
 }
 
-function modelInput(name) {
+function modelInput(name: string): string {
 	return path.join(source, "models", `${name}.glb`);
 }
 
-async function buildTextures(files) {
+async function buildTextures(files: string): Promise<void> {
 	for (const set of textureSets) {
 		const folder = path.join(files, "textures", set);
 		await mkdir(folder, { recursive: true });
@@ -101,9 +107,9 @@ async function buildTextures(files) {
 
 // Packs the blades side by side, each scaled to the cell height and standing on the bottom edge, as greyscale
 // with alpha so the material can tint them to any palette colour.
-async function buildBladeAtlas(files) {
+async function buildBladeAtlas(files: string): Promise<void> {
 	const width = bladeCell.width * blades.length;
-	const composites = [];
+	const composites: OverlayOptions[] = [];
 	for (const [index, blade] of blades.entries()) {
 		const scale = bladeCell.height / blade.h;
 		const bladeWidth = Math.max(1, Math.round(blade.w * scale));
@@ -119,10 +125,8 @@ async function buildBladeAtlas(files) {
 		const alpha = await sharp(bladeOpacity).extract(region).greyscale().resize(bladeWidth, bladeCell.height).raw().toBuffer();
 		const rgba = Buffer.alloc(bladeWidth * bladeCell.height * 4);
 		for (let i = 0; i < bladeWidth * bladeCell.height; i++) {
-			rgba[i * 4] = grey[i];
-			rgba[i * 4 + 1] = grey[i];
-			rgba[i * 4 + 2] = grey[i];
-			rgba[i * 4 + 3] = alpha[i];
+			const shade = grey[i] ?? 0;
+			rgba.set([shade, shade, shade, alpha[i] ?? 0], i * 4);
 		}
 		const input = await sharp(rgba, { raw: { width: bladeWidth, height: bladeCell.height, channels: 4 } }).png().toBuffer();
 		composites.push({ input, left: index * bladeCell.width + Math.floor((bladeCell.width - bladeWidth) / 2), top: 0 });
@@ -139,7 +143,7 @@ async function buildBladeAtlas(files) {
 
 // Each version of the atlas is its own file, named after the width of its cells, and is loaded as one mipmap of the
 // texture. exact keeps the colours under the clear pixels, which filtering would otherwise blend with black.
-async function buildPlants(files) {
+async function buildPlants(files: string): Promise<void> {
 	const folder = path.join(files, "textures", "plants");
 	await mkdir(folder, { recursive: true });
 	const plants = await Promise.all(plantNames.map(async (name) => {
@@ -158,14 +162,14 @@ async function buildPlants(files) {
 }
 
 // Per-model reductions. Scans and detailed downloads are simplified to roughly the triangle budget of the rest.
-const simplifyRatios = { kangaroo: 0.25 };
+const simplifyRatios: Readonly<Record<string, number>> = { kangaroo: 0.25 };
 const modelTextureSize = 512;
 
 // Every model in the ModelName enum ships under its own name: spec-gloss materials converted to metal-rough (which
 // three.js reads), duplicates and unused data removed, textures shrunk to WebP, heavy meshes simplified, geometry
 // quantised and meshopt-compressed, and Tripo's models labelled as AI-generated. Cloudflare does not compress .glb
 // responses, so this is the only compression they get.
-async function processModels(files) {
+async function processModels(files: string): Promise<void> {
 	const folder = path.join(files, "models");
 	await mkdir(folder, { recursive: true });
 	await MeshoptSimplifier.ready;
@@ -177,7 +181,7 @@ async function processModels(files) {
 			await paintGoannaMarkings(document, sharp);
 		if (name === echidna)
 			markSpines(document);
-		const transforms = [metalRough(), dedup()];
+		const transforms: Transform[] = [metalRough(), dedup()];
 		const ratio = simplifyRatios[name];
 		if (ratio)
 			transforms.push(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.002 }));
@@ -197,7 +201,7 @@ async function processModels(files) {
 
 // The error page's snake: cropped to the body, with room on the right for the tongue the page draws, and the
 // black background turned transparent so it sits on any background.
-async function buildSnake() {
+async function buildSnake(): Promise<Buffer> {
 	const { data, info } = await sharp(snakeInput)
 		.extract({ left: 24, top: 398, width: 1000, height: 242 })
 		.extend({ right: 40, background: "#000000" })
@@ -207,7 +211,7 @@ async function buildSnake() {
 	const pixels = info.width * info.height;
 	const rgba = Buffer.alloc(pixels * 4);
 	for (let i = 0; i < pixels; i++) {
-		const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
+		const [r = 0, g = 0, b = 0] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
 		rgba.set([r, g, b, Math.min(255, Math.max(r, g, b) * 16)], i * 4);
 	}
 	return sharp(rgba, { raw: { width: info.width, height: info.height, channels: 4 } })
@@ -217,14 +221,15 @@ async function buildSnake() {
 
 // The Forest Life page's photos, as small squares. The page shows them at up to 9rem, so 320 pixels covers a screen
 // of twice the usual pixel density.
-async function buildForestLifePhotos(folder) {
+async function buildForestLifePhotos(folder: string): Promise<void> {
 	await mkdir(folder, { recursive: true });
 	const photos = (await readdir(forestLifeFolder)).filter((file) => file.endsWith(".jpg"));
 	for (const file of photos) {
 		const name = path.basename(file, ".jpg");
 		const photo = sharp(path.join(forestLifeFolder, file)).rotate();
-		if (forestLifeCrops[name])
-			photo.extract(forestLifeCrops[name]);
+		const region = forestLifeCrops[name];
+		if (region)
+			photo.extract(region);
 		await photo
 			.resize(forestLifeSize, forestLifeSize, { fit: "cover" })
 			.webp({ quality: 78 })
@@ -253,7 +258,7 @@ if (missing.length > 0) {
 
 const uncleaned = plantNames.filter((name) => !hasPlantRecipe(name));
 if (uncleaned.length > 0) {
-	console.error(`Nothing was changed, because scripts/plant-atlas.mjs has no recipe for: ${uncleaned.join(", ")}`);
+	console.error(`Nothing was changed, because scripts/plant-atlas.ts has no recipe for: ${uncleaned.join(", ")}`);
 	process.exit(1);
 }
 

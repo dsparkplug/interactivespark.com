@@ -1,7 +1,7 @@
 {
 	"name": "interactivespark",
 	"private": true,
-	"version": "1.0.53",
+	"version": "1.0.54",
 	"description": "An interactive artwork: guide a warm spark through an Australian eucalypt forest at night.",
 	"license": "MIT",
 	"homepage": "https://interactivespark.com",
@@ -27,14 +27,14 @@
 		"test:coverage": "vitest run --coverage",
 		"e2e": "playwright test",
 		"check": "bun run lint && bun run typecheck && bun run test:coverage --coverage.reporter=text-summary && vite build",
-		"deploy": "bun scripts/deploy.mjs",
-		"assets": "node scripts/build-assets.mjs",
-		"rig": "node scripts/rig-model.mjs",
-		"stats": "bun scripts/stats.mjs",
-		"messages": "bun scripts/messages.mjs",
-		"images": "node scripts/site-images.mjs",
-		"images:pages": "node scripts/page-images.mjs",
-		"flashes": "node scripts/flash-check.mjs"
+		"deploy": "bun scripts/deploy.ts",
+		"assets": "node scripts/build-assets.ts",
+		"rig": "node scripts/rig-model.ts",
+		"stats": "bun scripts/stats.ts",
+		"messages": "bun scripts/messages.ts",
+		"images": "node scripts/site-images.ts",
+		"images:pages": "node scripts/page-images.ts",
+		"flashes": "node scripts/flash-check.ts"
 	},
 	"dependencies": {
 		"@react-three/fiber": "9.8.2",

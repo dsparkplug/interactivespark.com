@@ -3,12 +3,7 @@
 	"compilerOptions": {
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
 		"lib": ["ES2023", "DOM"],
-		"types": ["node"],
-		"allowJs": true,
-		"checkJs": true,
-		"strict": false,
-		"strictNullChecks": true,
-		"noUncheckedIndexedAccess": false
+		"types": ["node"]
 	},
-	"include": ["scripts/**/*.mjs", "e2e/global.d.ts"]
+	"include": ["scripts/**/*.ts", "e2e/global.d.ts"]
 }

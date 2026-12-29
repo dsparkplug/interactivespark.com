@@ -2,9 +2,10 @@
 // (public/apple-touch-icon.png) from the favicon. Run `bun run images` only when a new image is wanted (see UI.md).
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { Browser } from "@playwright/test";
 import sharp from "sharp";
-import { hideOverlay, waitForFrames, withForestBrowser, withForestServer } from "./forestBrowser.mjs";
-import { previewHeight as height, previewJpeg, previewWidth as width, wordmark } from "./previewImage.mjs";
+import { hideOverlay, waitForFrames, withForestBrowser, withForestServer } from "./forestBrowser.ts";
+import { previewHeight as height, previewJpeg, previewWidth as width, wordmark } from "./previewImage.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 // The forest renders at twice the image size and is scaled down, which keeps its edges crisp.
@@ -18,8 +19,8 @@ const spot = "5.5,2";
 const config = encodeURIComponent(JSON.stringify({ travel: { maxSpeed: 0, trackInner: 0, trackOuter: 0.05 } }));
 const revealSettle = 4000;
 
-/* global window -- the functions passed to page.waitForFunction and page.evaluate run in the browser. */
-async function captureForest(browser, baseUrl) {
+// The functions passed to page.waitForFunction and page.evaluate run in the browser.
+async function captureForest(browser: Browser, baseUrl: string): Promise<Buffer> {
 	const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: supersample });
 	await page.goto(`${baseUrl}?seed=${seed}&test&quality=high&place=${subject}&at=${spot}&config=${config}`);
 	await waitForFrames(page);

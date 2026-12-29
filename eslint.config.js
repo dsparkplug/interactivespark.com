@@ -7,7 +7,7 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
-// The layout rules from TYPESCRIPT_STYLE.md, shared by the TypeScript and the scripts.
+// The layout rules from TYPESCRIPT_STYLE.md, shared by the TypeScript and the plain JavaScript.
 const formattingRules = {
 	"curly": ["error", "multi-or-nest", "consistent"],
 	"nonblock-statement-body-position": ["error", "below"],
@@ -84,7 +84,7 @@ export default defineConfig([
 		},
 	},
 	{
-		files: ["**/*.{ts,tsx,js,mjs}"],
+		files: ["**/*.{ts,tsx,js}"],
 		plugins: {
 			"simple-import-sort": simpleImportSort,
 		},
@@ -138,7 +138,14 @@ export default defineConfig([
 		},
 	},
 	{
-		files: ["scripts/**/*.mjs", "eslint.config.js"],
+		// These print their results to the terminal.
+		files: ["scripts/**/*.ts"],
+		rules: {
+			"no-console": "off",
+		},
+	},
+	{
+		files: ["eslint.config.js"],
 		extends: [js.configs.recommended],
 		languageOptions: {
 			globals: globals.node,

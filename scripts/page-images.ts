@@ -1,14 +1,15 @@
 // Draws the link preview images of the pages that have their own (see UI.md). Run `bun run images:pages` after
 // changing what they show; it starts a dev server and headless Chromium with WebGPU for the bus shelter capture.
 import path from "node:path";
+import type { Browser } from "@playwright/test";
 import sharp from "sharp";
-import { hideOverlay, travelThenPause, waitForFrames, withForestBrowser, withForestServer } from "./forestBrowser.mjs";
-import { previewHeight, previewJpeg, previewWidth, wordmark } from "./previewImage.mjs";
+import { hideOverlay, travelThenPause, waitForFrames, withForestBrowser, withForestServer } from "./forestBrowser.ts";
+import { previewHeight, previewJpeg, previewWidth, wordmark } from "./previewImage.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const titleFont = "Palatino Linotype, Palatino, Book Antiqua, serif";
 
-function titleSvg(title, subtitle, backdrop) {
+function titleSvg(title: string, subtitle: string, backdrop: string): string {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${previewWidth}" height="${previewHeight}">
 	${backdrop}
 	<g font-family="${titleFont}">
@@ -20,7 +21,7 @@ function titleSvg(title, subtitle, backdrop) {
 
 // Only the author's own photos are used, because a CC BY photo would need a credit that a link preview cannot show.
 // The emu photo is left out because it shows people.
-async function drawForestLife() {
+async function drawForestLife(): Promise<void> {
 	const photos = ["kangaroo", "echidna", "gardenOrbWeaver", "ghostFungus"];
 	const tile = 264;
 	const gap = 12;
@@ -51,8 +52,8 @@ const yowie = "yowie";
 const yowieConfig = { discoveries: { yowie: { waitTime: 10 } } };
 const yowieSettle = 3000;
 
-/* global window -- the functions passed to page.waitForFunction and page.evaluate run in the browser. */
-async function captureYowie(browser, baseUrl) {
+// The functions passed to page.waitForFunction and page.evaluate run in the browser.
+async function captureYowie(browser: Browser, baseUrl: string): Promise<Buffer> {
 	const page = await browser.newPage({ viewport: { width: previewWidth, height: previewHeight }, deviceScaleFactor: 2 });
 	const config = encodeURIComponent(JSON.stringify(yowieConfig));
 	await page.goto(`${baseUrl}?seed=${shelterSeed}&test&quality=high&place=${yowie}&config=${config}`);
@@ -60,16 +61,19 @@ async function captureYowie(browser, baseUrl) {
 	await hideOverlay(page);
 	await travelThenPause(page, 3);
 	// A discovery is placed only once its model has been drawn, so this also waits for the Yowie to load.
-	await page.waitForFunction((type) => window.__sparkTest?.simulation.discovery?.type === type, yowie, { timeout: 60_000 });
+	await page.waitForFunction((type) => {
+		const shown: string | undefined = window.__sparkTest?.simulation.discovery?.type;
+		return shown === type;
+	}, yowie, { timeout: 60_000 });
 	await page.waitForTimeout(yowieSettle);
-	const phase = await page.evaluate(() => window.__sparkTest?.simulation.discovery?.phase);
+	const phase: string | undefined = await page.evaluate(() => window.__sparkTest?.simulation.discovery?.phase);
 	if (phase !== "hidden")
 		throw new Error(`The Yowie had already moved on (${phase}) when the capture was taken.`);
 	return page.screenshot();
 }
 
 // The title sits over the dark trees on the left, with a shade behind it so it reads on any capture.
-async function drawShelterStories(screenshot) {
+async function drawShelterStories(screenshot: Buffer): Promise<void> {
 	const shade = `<linearGradient id="shade" x1="0" x2="1" y1="0" y2="0">
 		<stop offset="0" stop-color="#05070c" stop-opacity="0.8" />
 		<stop offset="0.5" stop-color="#05070c" stop-opacity="0" />

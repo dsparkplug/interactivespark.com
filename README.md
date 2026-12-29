@@ -77,7 +77,7 @@ The site runs on Cloudflare Pages, with a D1 database for the usage statistics a
 | File | What to change |
 |---|---|
 | `wrangler.toml` | The project `name`, and the `database_name` and `database_id` of your D1 database |
-| `scripts/deploy.mjs` | The `--project-name`, and `releaseBranch` in `build/deployChecks.ts` if your production branch is not `main` |
+| `scripts/deploy.ts` | The `--project-name`, and `releaseBranch` in `build/deployChecks.ts` if your production branch is not `main` |
 | `src/content/pageMeta.ts` | `siteUrl`. The server accepts events only for this host, so a copy's events are refused until it changes. |
 | `index.html` | The canonical address, the Open Graph tags and the author's links |
 | `public/robots.txt` | The sitemap address |

@@ -198,7 +198,7 @@ A module that the server or the end-to-end tests also import uses relative impor
 | `tsconfig.worker.json` | The server and the Pages Function | The WebWorker library rather than the DOM, without Node's types, as they run on Cloudflare's Workers runtime |
 | `tsconfig.worker-tests.json` | The server tests | The WebWorker library with Node's types, for Node's SQLite |
 | `tsconfig.scripts.json` | `scripts/`, with `e2e/global.d.ts` for the test hook that the scripts read in the browser | Node |
-| `tsconfig.node-scripts.json` | The TypeScript modules that the scripts run by `node` import, such as `build/assetFolders.ts` | Node's own resolution, which needs the extension on every import, and only the syntax Node can strip, so no enums. The scripts' own imports are not type-checked here, so `build/scriptProjects.test.ts` checks that each names a file that exists |
+| `tsconfig.node-scripts.json` | The scripts run by `node` and the modules they import, such as `build/assetFolders.ts` | Node's own resolution, which needs the extension on every import, and only the syntax Node can strip, so no enums. A script that reads the page's test hook cannot be checked here, because the forest's types use enums and leave out the extensions, so only the modules it imports are listed. `build/scriptProjects.test.ts` checks that the list is complete, and that every import of a script names a file that exists |
 
 ### Prefer a function type over `React.FC`
 
@@ -238,6 +238,6 @@ For a field or prop that holds a component, type it `(props: Props) => ReactNode
 | `@typescript-eslint/no-restricted-types` | No `React.FC` or `FunctionComponent` |
 | `no-restricted-imports` | `useSafeFrame` rather than `useFrame`, and the [layering rule](RENDERING.md#layering): no React, React Three Fiber or three in `simulation/`, `procedural/` or the pure files in `shared/`, outside their tests. `build/coreImports.test.ts` covers the modules those import from other folders |
 
-String enums, label maps, where types live and the comment rules rely on review. So does control-flow rule 4 in its usual form: in `if (x)` followed by `return;` on the next line, the `return` is the body of the `if` rather than a statement of the block, so the padding rule never sees it. The scripts under `scripts/` are plain `.mjs`, linted, like `eslint.config.js` itself, with the same `formattingRules` object as the TypeScript and type-checked without strict mode through `tsconfig.scripts.json`. `public/theme.js` and the Apps Script are linted with the same rules but not type-checked.
+String enums, label maps, where types live and the comment rules rely on review. So does control-flow rule 4 in its usual form: in `if (x)` followed by `return;` on the next line, the `return` is the body of the `if` rather than a statement of the block, so the padding rule never sees it. The scripts under `scripts/` follow every rule here except that they may use `console.log`. `eslint.config.js`, `public/theme.js` and the Apps Script are linted with the same `formattingRules` object as the TypeScript but not type-checked.
 
 There is no Prettier: it would collapse `if (x)` bodies back onto one line. `bun run lint` runs with `--max-warnings 0`.

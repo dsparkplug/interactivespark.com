@@ -1,4 +1,4 @@
-# Runs inside Blender (see rig-model.mjs). Tripo's FBX export keeps correct bone positions but loses most skin
+# Runs inside Blender (see rig-model.ts). Tripo's FBX export keeps correct bone positions but loses most skin
 # weights, so its skeleton is kept, the static mesh is reattached with Blender's automatic (bone heat) weights,
 # and the result is exported as a GLB. A limbless animal's config asks for a spine instead, which rebuilds the
 # skeleton from Tripo's chain.

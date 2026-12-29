@@ -1,39 +1,43 @@
 // Builds and uploads the site as the version in package.json, then raises its patch number and commits that, so the
-// next deploy gets its own number. Edit the major and minor numbers in package.json by hand. It runs under Bun
-// rather than Node so that it can import the version rules from TypeScript.
+// next deploy gets its own number. Edit the major and minor numbers in package.json by hand. It must run
+// under Bun, because it starts each step with the program that runs it.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { confirmUnchanged, packageChanged, releaseBranch, releaseCommit } from "../build/deployChecks.ts";
+import { confirmUnchanged, type GitResult, packageChanged, releaseBranch, releaseCommit } from "../build/deployChecks.ts";
 import { nextVersion, siteVersionVariable } from "../build/siteVersion.ts";
 
 const packageUrl = new URL("../package.json", import.meta.url);
 
-function run(command, args, env = {}) {
+function run(command: string, args: string[], env: Record<string, string> = {}): boolean {
 	const result = spawnSync(command, args, { stdio: "inherit", env: { ...process.env, ...env } });
 	return result.status === 0;
 }
 
-function git(args) {
+function git(args: string[]): GitResult {
 	return spawnSync("git", args, { encoding: "utf8" });
 }
 
-function fail(message) {
+function fail(message: string): never {
 	console.error(message);
 	process.exit(1);
 }
 
-function attempt(step) {
+function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+function attempt<T>(step: () => T): T {
 	try {
 		return step();
 	} catch (error) {
-		return fail(error.message);
+		return fail(messageOf(error));
 	}
 }
 
 const commit = attempt(() => releaseCommit(git));
-const version = attempt(() => JSON.parse(readFileSync(packageUrl, "utf8")).version);
+const version = attempt(() => (JSON.parse(readFileSync(packageUrl, "utf8")) as { version: string }).version);
 const next = attempt(() => nextVersion(version));
 console.log(`Deploying v${version} from ${releaseBranch} at ${commit.slice(0, 7)}.`);
 
@@ -73,7 +77,7 @@ let otherChanges = false;
 try {
 	otherChanges = packageChanged(git);
 } catch (error) {
-	fail(`\nDeployed v${version}. ${error.message} Raise package.json to ${next} and commit it by hand.`);
+	fail(`\nDeployed v${version}. ${messageOf(error)} Raise package.json to ${next} and commit it by hand.`);
 }
 writeFileSync(packageUrl, bumped);
 console.log(`\nDeployed v${version}. package.json now holds ${next} for the next deploy.`);

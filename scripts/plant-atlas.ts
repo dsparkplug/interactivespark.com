@@ -14,17 +14,46 @@ import {
 	fromBytes,
 	keepCoverage,
 	limitBrightness,
+	type Line,
 	padCell,
 	paste,
+	type PlantBounds,
+	type PlantImage,
 	removeMagenta,
 	removePink,
 	shrinkTo,
 	spreadColours,
+	type ThickenOptions,
 	thickenThinParts,
 	toBytes,
 	visibleBounds,
 } from "../build/plantImages.ts";
 import { alphaCutoff } from "../src/experience/shared/alphaCutoff.ts";
+
+interface Recipe {
+	clean: (image: PlantImage) => PlantImage;
+	brightness: { knee: number; limit: number };
+	thicken?: ThickenOptions;
+	sturdy?: readonly number[];
+	where?: ThickenOptions["where"];
+}
+
+interface PlantSource {
+	name: string;
+	bytes: Uint8Array;
+	size: number;
+}
+
+interface AtlasVersion {
+	width: number;
+	height: number;
+	bytes: Uint8Array;
+}
+
+interface PlantAtlas {
+	versions: AtlasVersion[];
+	layout: { columns: number; rows: number; cellSize: number; margin: number; bounds: Record<string, PlantBounds> };
+}
 
 const cellSize = 512;
 // One texel of clear margin is left in the smallest version, where a cell is 32 pixels wide.
@@ -40,19 +69,18 @@ const flowerless = { knee: 0.3, limit: 0.57 };
 const flowering = { knee: 0.55, limit: 0.8 };
 // The kangaroo grass's stems and seed heads above this line are left out of its smallest version. In the next one up
 // they are thickened and laid over it, adding to its cover, because thinning the leaves to make room breaks them up.
-/** @type {import("../build/plantImages.ts").Line} */
-const grassLeafTops = [
+const grassLeafTops: Line = [
 	[0, 0.45], [0.2, 0.42], [0.24, 0.5], [0.31, 0.5], [0.32, 0.42], [0.39, 0.42], [0.4, 0.45], [0.44, 0.45], [0.46, 0.38],
 	[0.5, 0.29], [0.53, 0.4], [0.57, 0.45], [0.59, 0.38], [0.64, 0.3], [0.73, 0.27], [0.74, 0.5], [0.8, 0.47], [1, 0.44],
 ];
 const distantGrassCell = 32;
 const sturdyStemsCell = 64;
 
-const stalk = (x) => Math.abs(x - 0.5) < 0.02;
+const stalk = (x: number): boolean => Math.abs(x - 0.5) < 0.02;
 
 // sturdy lists the smaller versions whose thin parts are thickened so that stems do not break up. It is left out where
 // that would close the gaps between leaves, and limited to one part of the image by where.
-const recipes = {
+const recipes: Readonly<Record<string, Recipe>> = {
 	bracken: {
 		clean: (image) => removeMagenta(image, { blue: 0.7, red: 1.6, clear: 0.2, solid: 0.8 }),
 		thicken: { opening: 12, growth: 2, where: stalk },
@@ -113,11 +141,7 @@ const recipes = {
 	},
 };
 
-/**
- * @param {import("../build/plantImages.ts").PlantImage} image
- * @param {{ sturdy?: number[]; where?: (x: number, y: number) => boolean }} recipe
- */
-function smallerVersions(image, { sturdy = [], where }) {
+function smallerVersions(image: PlantImage, { sturdy = [], where }: Pick<Recipe, "sturdy" | "where">): PlantImage[] {
 	const cover = coverage(image, alphaCutoff);
 	const versions = [image];
 	for (let level = 1; level < levels; level++) {
@@ -133,22 +157,17 @@ function smallerVersions(image, { sturdy = [], where }) {
 	return versions;
 }
 
-/**
- * @param {import("../build/plantImages.ts").PlantImage} stems
- * @param {number} size
- */
-function thickenedStems(stems, size) {
+function thickenedStems(stems: PlantImage, size: number): PlantImage {
 	const texel = cellSize / size;
 	const thick = thickenThinParts(stems, alphaCutoff, { opening: texel * thinTexels, growth: texel * growthTexels });
 	return clearBorder(shrinkTo(thick, size, size), margin / texel);
 }
 
-/**
- * @param {import("../build/plantImages.ts").PlantImage} source
- * @param {string} name
- */
-function buildCell(source, name) {
+function buildCell(source: PlantImage, name: string): { versions: PlantImage[]; bounds: PlantBounds } {
 	const recipe = recipes[name];
+	if (!recipe)
+		throw new Error(`There is no recipe for ${name}.`);
+
 	const { clean, thicken, brightness } = recipe;
 	const spread = spreadColours(limitBrightness(clean(source), brightness.knee, brightness.limit), 0.9);
 	const full = thicken ? thickenThinParts(spread, alphaCutoff, thicken) : spread;
@@ -161,31 +180,33 @@ function buildCell(source, name) {
 		const distant = smallerVersions(leaves, recipe);
 		versions.forEach((version, level) => {
 			if (version.width <= distantGrassCell)
-				versions[level] = distant[level];
+				versions[level] = distant[level] ?? version;
 			else if (version.width === sturdyStemsCell)
 				versions[level] = addCover(version, thickenedStems(stems, version.width));
 		});
 	}
-	const bounds = visibleBounds(crop(versions[0], margin, margin, contentSize, contentSize), alphaCutoff);
+	const bounds = visibleBounds(crop(versions[0] ?? cell, margin, margin, contentSize, contentSize), alphaCutoff);
 	return { versions, bounds: visiblePlant(name, bounds, alphaCutoff) };
 }
 
-/**
- * Builds the atlas from each plant's full-size pixels, in the order of their cells.
- * @param {{ name: string; bytes: Uint8Array; size: number }[]} plants
- */
-export function buildPlantAtlas(plants) {
+// Builds the atlas from each plant's full-size pixels, in the order of their cells.
+export function buildPlantAtlas(plants: readonly PlantSource[]): PlantAtlas {
 	checkAtlasRoom(plants.length, columns, rows);
 	const atlases = Array.from({ length: levels }, (_, level) => {
 		const cell = cellSize / 2 ** level;
 		return createImage(columns * cell, rows * cell);
 	});
-	const bounds = {};
+	const bounds: Record<string, PlantBounds> = {};
+	const rounded = (value: number): number => Math.round(value * 1e4) / 1e4;
 	for (const [index, { name, bytes, size }] of plants.entries()) {
 		const cell = buildCell(fromBytes(bytes, size, size), name);
-		bounds[name] = Object.fromEntries(Object.entries(cell.bounds).map(([side, value]) => [side, Math.round(value * 1e4) / 1e4]));
-		for (const [level, version] of cell.versions.entries())
-			paste(atlases[level], version, (index % columns) * version.width, Math.floor(index / columns) * version.height);
+		const { left, top, right, bottom } = cell.bounds;
+		bounds[name] = { left: rounded(left), top: rounded(top), right: rounded(right), bottom: rounded(bottom) };
+		for (const [level, atlas] of atlases.entries()) {
+			const version = cell.versions[level];
+			if (version)
+				paste(atlas, version, (index % columns) * version.width, Math.floor(index / columns) * version.height);
+		}
 	}
 	return {
 		versions: atlases.map((atlas) => ({ width: atlas.width, height: atlas.height, bytes: toBytes(atlas) })),
@@ -193,7 +214,6 @@ export function buildPlantAtlas(plants) {
 	};
 }
 
-/** @param {string} name */
-export function hasPlantRecipe(name) {
+export function hasPlantRecipe(name: string): boolean {
 	return name in recipes;
 }

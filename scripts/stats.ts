@@ -1,6 +1,6 @@
 // Prints a summary of the usage statistics in the D1 database. Run `bun run stats` for the live site, or
 // `bun run stats --local` for the database that `wrangler pages dev` uses. See docs/guides/ANALYTICS.md. It runs
-// under Bun rather than Node so that it can import the event names from TypeScript.
+// under Bun, because Node cannot run the enums it imports.
 import { spawnSync } from "node:child_process";
 import { DailyMetaKey, dailyMetaKey, utcDay } from "../server/db/metaKeys.ts";
 import { escapeControlCharacters } from "../src/contact/controlCharacters.ts";
@@ -13,7 +13,7 @@ const database = "DB";
 // shown under the name most of its events carry. The totals view regroups every row it reads each time it is read,
 // and D1 bills every row read, so each report reads it once: `tune` holds one row per item, label and source, and both
 // the name and the totals come from it.
-function tuneReport(name, columns, order) {
+function tuneReport(name: AnalyticsEventName, columns: string, order: string): string {
 	return `WITH tune AS MATERIALIZED (
 		SELECT item, label, detail, SUM(events) AS events, SUM(value_sum) AS value_sum FROM totals WHERE name = '${name}' GROUP BY item, label, detail
 	), named AS (
@@ -24,7 +24,7 @@ function tuneReport(name, columns, order) {
 
 const today = utcDay(Date.now());
 
-const reports = [
+const reports: readonly (readonly [title: string, query: string])[] = [
 	// A gap between the latest event and now, or a count stuck at the budget, means events are being lost. The latest
 	// event is found by its id, so it costs one row read rather than a scan.
 	["Today (UTC)", `SELECT COALESCE((SELECT value FROM meta WHERE key = '${dailyMetaKey(DailyMetaKey.StoredRows, today)}'), 0) AS stored_rows, (SELECT at FROM events ORDER BY id DESC LIMIT 1) AS latest_event`],
@@ -51,12 +51,19 @@ if (result.error || result.status !== 0) {
 	process.exit(1);
 }
 
+type Row = Record<string, unknown>;
+
+interface ResultSet {
+	results?: Row[];
+	meta?: { rows_read?: number };
+}
+
 // Error details are written by visitors' browsers, so their control characters are escaped before the terminal sees them.
-function printable(row) {
+function printable(row: Row): Row {
 	return Object.fromEntries(Object.entries(row).map(([column, value]) => [column, typeof value === "string" ? escapeControlCharacters(value) : value]));
 }
 
-const sets = JSON.parse(result.stdout);
+const sets = JSON.parse(result.stdout) as ResultSet[];
 reports.forEach(([title], index) => {
 	console.log(`\n${title}`);
 	const rows = sets[index]?.results ?? [];
@@ -68,7 +75,7 @@ reports.forEach(([title], index) => {
 
 // D1 bills reads per row and refuses queries for the rest of the day once the allowance is used.
 // The local database does not count rows.
-const counts = sets.map((set) => set.meta?.rows_read).filter((count) => typeof count === "number");
+const counts = sets.map((set) => set.meta?.rows_read).filter((count) => count !== undefined);
 if (counts.length > 0)
 	console.log(`\nRows read by this report: ${counts.reduce((sum, count) => sum + count, 0)}`);
 else
